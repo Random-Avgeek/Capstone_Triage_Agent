@@ -1,0 +1,321 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 940" width="1600" height="940" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgCanvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3f5fc" />
+      <stop offset="100%" stop-color="#e5e9f6" />
+    </linearGradient>
+    <marker id="dfArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8" />
+    </marker>
+    <marker id="cfArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+    </marker>
+    <marker id="alertArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+    </marker>
+    <marker id="okArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+    </marker>
+  </defs>
+
+  
+  <rect width="1600" height="940" fill="url(#bgCanvas)" rx="14" />
+
+  
+  <rect x="24" y="18" width="1552" height="68" rx="10" fill="#0f172a" />
+  <text x="44" y="47" fill="#ffffff" font-size="20" font-weight="bold">
+    CONTROL FLOW, DATA FLOW, ALGORITHMS &amp; SYSTEM-LEVEL REVERSE ENGINEERING PIPELINE
+  </text>
+  <text x="44" y="70" fill="#93c5fd" font-size="12.5">
+    Automated Binary Incident-Response Triage &amp; Remediation Agent (Phase 2 — 4,930 Binaries | 78 Features | 9 ML/DL Architectures)
+  </text>
+
+  
+  <rect x="1080" y="28" width="478" height="48" rx="7" fill="#1e293b" stroke="#334155" />
+  <line x1="1098" y1="44" x2="1148" y2="44" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#dfArrow)" />
+  <text x="1156" y="48" fill="#e2e8f0" font-size="11.5" font-weight="bold">Data Flow (Bytes / Tensors)</text>
+  <line x1="1098" y1="64" x2="1148" y2="64" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#cfArrow)" />
+  <text x="1156" y="68" fill="#fde68a" font-size="11.5" font-weight="bold">Control Flow (CLI / Gates / Loops)</text>
+  <text x="1370" y="58" fill="#6ee7b7" font-size="11" font-weight="bold">■ Threshold Branch</text>
+
+  
+  <rect x="24" y="102" width="275" height="685" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="24" y="102" width="275" height="34" rx="12" fill="#1e3a8a" />
+  <text x="161" y="124" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="bold">STAGE 1: CONTROL &amp; INGESTION</text>
+
+  
+  <rect x="40" y="148" width="243" height="128" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.4" />
+  <text x="161" y="169" text-anchor="middle" fill="#92400e" font-size="12.5" font-weight="bold">CLI Control Dispatcher</text>
+  <text x="161" y="189" text-anchor="middle" fill="#334155" font-size="11" font-family="Consolas, monospace">triage_and_remediate_v2.py</text>
+  <text x="161" y="209" text-anchor="middle" fill="#1e293b" font-size="11">• --engine [cascade | stacked]</text>
+  <text x="161" y="227" text-anchor="middle" fill="#1e293b" font-size="11">• --batch --recursive --sample N</text>
+  <text x="161" y="245" text-anchor="middle" fill="#1e293b" font-size="11">• random_audit_scan.py (600x2)</text>
+  <text x="161" y="264" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="bold">Controls execution mode &amp; sampling</text>
+
+  
+  <rect x="40" y="294" width="243" height="145" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3" />
+  <text x="161" y="315" text-anchor="middle" fill="#0c4a6e" font-size="12.5" font-weight="bold">Neutralized PE Repositories</text>
+  <text x="161" y="337" text-anchor="middle" fill="#0369a1" font-size="12" font-weight="bold">Benign: 4,277 (.exe/.dll/.bin)</text>
+  <text x="161" y="355" text-anchor="middle" fill="#475569" font-size="10.5">Windows System32, Program Files, WinSxS</text>
+  <text x="161" y="378" text-anchor="middle" fill="#dc2626" font-size="12" font-weight="bold">Malicious: 653 (.bin quarantined)</text>
+  <text x="161" y="396" text-anchor="middle" fill="#475569" font-size="10.5">PMA Lab binaries + Threat samples</text>
+  <text x="161" y="420" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="bold">Defender Exclusion + .exe → .bin</text>
+
+  
+  <rect x="40" y="458" width="243" height="135" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3" />
+  <text x="161" y="479" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="bold">Read-Only Byte Stream &amp; Hash</text>
+  <text x="161" y="502" text-anchor="middle" fill="#334155" font-size="11">• Zero OS process execution</text>
+  <text x="161" y="521" text-anchor="middle" fill="#334155" font-size="11">• Validates MZ (0x5A4D) PE magic</text>
+  <text x="161" y="540" text-anchor="middle" fill="#334155" font-size="11">• Computes SHA-256 fingerprint</text>
+  <text x="161" y="560" text-anchor="middle" fill="#334155" font-size="11">• Checks file size &amp; overlay offset</text>
+  <text x="161" y="580" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="bold">Outputs: raw_bytes + sha256</text>
+
+  
+  <rect x="40" y="612" width="243" height="156" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.3" />
+  <text x="161" y="633" text-anchor="middle" fill="#312e81" font-size="12.5" font-weight="bold">PE-bear Structural Verification</text>
+  <text x="161" y="655" text-anchor="middle" fill="#334155" font-size="11">• Inspects DOS/COFF/Optional headers</text>
+  <text x="161" y="674" text-anchor="middle" fill="#334155" font-size="11">• Validates section flags (R/W/X)</text>
+  <text x="161" y="693" text-anchor="middle" fill="#334155" font-size="11">• Audits IAT / EAT thunk tables</text>
+  <text x="161" y="712" text-anchor="middle" fill="#334155" font-size="11">• Verifies overlay &amp; RVA alignments</text>
+  <text x="161" y="742" text-anchor="middle" fill="#4338ca" font-size="10.5" font-weight="bold">Ground-truth parser calibration</text>
+
+  
+  <rect x="335" y="102" width="330" height="685" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="335" y="102" width="330" height="34" rx="12" fill="#5b21b6" />
+  <text x="500" y="124" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="bold">STAGE 2: 78-D STATIC FEATURE PIPELINE</text>
+
+  
+  <rect x="351" y="148" width="298" height="122" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+  <text x="500" y="168" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="bold">A. PE Header &amp; Layout (16 Features — pefile)</text>
+  <text x="500" y="189" text-anchor="middle" fill="#334155" font-size="11">filesize, num_sections, time_date_stamp,</text>
+  <text x="500" y="207" text-anchor="middle" fill="#334155" font-size="11">dll_characteristics, entry_point, subsystem,</text>
+  <text x="500" y="225" text-anchor="middle" fill="#334155" font-size="11">virt_to_raw_ratio, overlay_size, overlay_ratio, etc.</text>
+  <text x="500" y="252" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="bold">Captures linker anomalies &amp; appended payloads</text>
+
+  
+  <rect x="351" y="282" width="298" height="122" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+  <text x="500" y="302" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="bold">B. Shannon Entropy &amp; Memory (7 Features)</text>
+  <text x="500" y="323" text-anchor="middle" fill="#334155" font-size="11">file_entropy, max_section_entropy, rsrc_entropy,</text>
+  <text x="500" y="341" text-anchor="middle" fill="#334155" font-size="11">mean_section_entropy, high_entropy_section_count,</text>
+  <text x="500" y="359" text-anchor="middle" fill="#b45309" font-size="11" font-weight="bold">wx_section_count (Writable + Executable), etc.</text>
+  <text x="500" y="386" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="bold">Detects UPX/custom packing (H ≥ 7.0) &amp; self-modifying code</text>
+
+  
+  <rect x="351" y="416" width="298" height="130" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+  <text x="500" y="436" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="bold">C. Win32 Import / Export Table (29 Features)</text>
+  <text x="500" y="457" text-anchor="middle" fill="#334155" font-size="11">dll_count, total_imports, imports_per_dll, export_count</text>
+  <text x="500" y="476" text-anchor="middle" fill="#334155" font-size="11">imports_VirtualAlloc, imports_WriteProcessMemory,</text>
+  <text x="500" y="494" text-anchor="middle" fill="#334155" font-size="11">imports_CreateRemoteThread, imports_IsDebuggerPresent,</text>
+  <text x="500" y="512" text-anchor="middle" fill="#334155" font-size="11">imports_URLDownloadToFileA, imports_CryptEncrypt, etc.</text>
+  <text x="500" y="534" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="bold">Tracks process injection, anti-debug &amp; C2 network APIs</text>
+
+  
+  <rect x="351" y="558" width="298" height="134" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2" />
+  <text x="500" y="578" text-anchor="middle" fill="#4c1d95" font-size="12" font-weight="bold">D. Capstone x86/x64 Disassembly (26 Features)</text>
+  <text x="500" y="599" text-anchor="middle" fill="#334155" font-size="11">Disassembles first 16 KB of .text (CS_MODE_32/64)</text>
+  <text x="500" y="618" text-anchor="middle" fill="#334155" font-size="11">op_mov, op_push, op_call, op_jmp, op_xor,</text>
+  <text x="500" y="636" text-anchor="middle" fill="#334155" font-size="11">op_cmp, op_lea, op_nop, op_int, disasm_insn_count, etc.</text>
+  <text x="500" y="668" text-anchor="middle" fill="#6d28d9" font-size="10.5" font-weight="bold">Captures XOR decryption loops &amp; control-flow stubs</text>
+
+  
+  <rect x="351" y="704" width="298" height="64" rx="8" fill="#4c1d95" />
+  <text x="500" y="728" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="bold">78-Dimensional Feature Vector (X ∈ ℝ⁷⁸)</text>
+  <text x="500" y="750" text-anchor="middle" fill="#ddd6fe" font-size="11">Mutual Info &amp; Permutation Ranked | Zero-Fill Guarded</text>
+
+  
+  <rect x="703" y="102" width="525" height="685" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="703" y="102" width="525" height="34" rx="12" fill="#065f46" />
+  <text x="965" y="124" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="bold">STAGE 3: ALGORITHMS &amp; MULTI-LAYER DECISION ARCHITECTURES</text>
+
+  
+  <rect x="719" y="148" width="493" height="72" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.3" />
+  <text x="965" y="168" text-anchor="middle" fill="#92400e" font-size="12" font-weight="bold">Tier-1 Deterministic Heuristic Scorer (Rule-Based Structural Gate)</text>
+  <text x="965" y="188" text-anchor="middle" fill="#334155" font-size="11">
+    +0.35 (wx_section_count &gt; 0)  |  +0.30 (max_entropy ≥ 7.2)  |  +0.25 (imports ≤ 5 &amp; H ≥ 6.8)  |  +0.10 (overlay &gt; 50%)
+  </text>
+  <text x="965" y="208" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="bold">Feeds both Cascade Escalation Gate and Stacked Meta-Classifier</text>
+
+  
+  <rect x="719" y="232" width="242" height="328" rx="8" fill="#f8fafc" stroke="#0284c7" stroke-width="1.3" />
+  <text x="840" y="252" text-anchor="middle" fill="#0c4a6e" font-size="12" font-weight="bold">6 Heterogeneous Base Learners</text>
+
+  <rect x="729" y="262" width="222" height="42" rx="5" fill="#e0f2fe" />
+  <text x="840" y="279" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="bold">01. XGBoost (Depth 6, 250 trees)</text>
+  <text x="840" y="295" text-anchor="middle" fill="#334155" font-size="10">Acc: 98.88% | AUC: 0.9995 | 0.006 ms</text>
+
+  <rect x="729" y="310" width="222" height="42" rx="5" fill="#dcfce7" stroke="#16a34a" />
+  <text x="840" y="327" text-anchor="middle" fill="#064e3b" font-size="11" font-weight="bold">02. LightGBM (Leaf-Wise GBDT)</text>
+  <text x="840" y="343" text-anchor="middle" fill="#14532d" font-size="10">Acc: 99.19% | FPR: 0.70% | 0.005 ms</text>
+
+  <rect x="729" y="358" width="222" height="42" rx="5" fill="#e0f2fe" />
+  <text x="840" y="375" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="bold">03. HistGBDT (L2 Histogram Trees)</text>
+  <text x="840" y="391" text-anchor="middle" fill="#334155" font-size="10">Acc: 99.09% | FPR: 0.70% | 0.007 ms</text>
+
+  <rect x="729" y="406" width="222" height="42" rx="5" fill="#e0f2fe" />
+  <text x="840" y="423" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="bold">04. ExtraTrees (300 Rand-Split Trees)</text>
+  <text x="840" y="439" text-anchor="middle" fill="#334155" font-size="10">Acc: 98.88% | FPR: 0.70% | 0.065 ms</text>
+
+  <rect x="729" y="454" width="222" height="42" rx="5" fill="#ede9fe" />
+  <text x="840" y="471" text-anchor="middle" fill="#3b0764" font-size="11" font-weight="bold">05. RBF-SVM (RobustScaler + C=2.0)</text>
+  <text x="840" y="487" text-anchor="middle" fill="#4c1d95" font-size="10">Acc: 98.78% | AUC: 0.9979 | 0.040 ms</text>
+
+  <rect x="729" y="502" width="222" height="48" rx="5" fill="#fae8ff" />
+  <text x="840" y="519" text-anchor="middle" fill="#581c87" font-size="11" font-weight="bold">06. PyTorch Tabular ResNet-MLP</text>
+  <text x="840" y="534" text-anchor="middle" fill="#6b21a8" font-size="10">128-D Skip Block + SiLU | 0.004 ms</text>
+
+  
+  <rect x="973" y="232" width="239" height="328" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+  <text x="1092" y="252" text-anchor="middle" fill="#064e3b" font-size="12" font-weight="bold">3 Multi-Layer Architectures</text>
+
+  <rect x="983" y="264" width="219" height="94" rx="6" fill="#047857" />
+  <text x="1092" y="283" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">07. MultiLayer Cascade (Default)</text>
+  <text x="1092" y="300" text-anchor="middle" fill="#d1fae5" font-size="10">LightGBM Gate → Escalates 0.15&lt;P&lt;0.85</text>
+  <text x="1092" y="315" text-anchor="middle" fill="#d1fae5" font-size="10">to ExtraTrees (0.30) + RBF-SVM (0.25)</text>
+  <text x="1092" y="334" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">99.39% Acc | 0.47% FPR (Best)</text>
+  <text x="1092" y="350" text-anchor="middle" fill="#a7f3d0" font-size="10">F1: 0.9773 | AUC: 0.9996</text>
+
+  <rect x="983" y="368" width="219" height="84" rx="6" fill="#ffffff" stroke="#059669" />
+  <text x="1092" y="386" text-anchor="middle" fill="#065f46" font-size="11.5" font-weight="bold">08. MultiLayer DomainFusion</text>
+  <text x="1092" y="403" text-anchor="middle" fill="#334155" font-size="10">4 Domain Specialists (Header/Ent/API/Op)</text>
+  <text x="1092" y="418" text-anchor="middle" fill="#334155" font-size="10">→ Logistic Regression Meta-Fuser</text>
+  <text x="1092" y="438" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="bold">99.24% Recall | 0.9991 AUC</text>
+
+  <rect x="983" y="462" width="219" height="88" rx="6" fill="#0369a1" />
+  <text x="1092" y="481" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">09. MultiLayer Stacked (Forensic)</text>
+  <text x="1092" y="498" text-anchor="middle" fill="#e0f2fe" font-size="10">5-Fold OOF RF+ET+XGB+LGBM+HGB</text>
+  <text x="1092" y="513" text-anchor="middle" fill="#e0f2fe" font-size="10">+ ResNet-MLP + Heuristics → L2 Meta</text>
+  <text x="1092" y="534" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="bold">99.24% Recall | 98.88% Acc</text>
+
+  
+  <rect x="719" y="572" width="493" height="196" rx="8" fill="#0f172a" />
+  <text x="965" y="596" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="bold">3-TIER CONFIDENCE GATE &amp; AUDIT VALIDATION</text>
+  <text x="965" y="620" text-anchor="middle" fill="#e2e8f0" font-size="11.5">
+    Calibrated Threat Probability P(Malicious | X) ∈ [0.00, 1.00]
+  </text>
+
+  <rect x="735" y="636" width="146" height="66" rx="6" fill="#065f46" />
+  <text x="808" y="657" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">P &lt; 0.35</text>
+  <text x="808" y="675" text-anchor="middle" fill="#a7f3d0" font-size="11">SAFE</text>
+  <text x="808" y="692" text-anchor="middle" fill="#d1fae5" font-size="9.5">1,028/1,031 Benign</text>
+
+  <rect x="892" y="636" width="146" height="66" rx="6" fill="#b45309" />
+  <text x="965" y="657" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">0.35 ≤ P &lt; 0.75</text>
+  <text x="965" y="675" text-anchor="middle" fill="#fde68a" font-size="11">GRAY-ZONE</text>
+  <text x="965" y="692" text-anchor="middle" fill="#fef3c7" font-size="9.5">3 DLL/EXEs Escalated</text>
+
+  <rect x="1049" y="636" width="146" height="66" rx="6" fill="#b91c1c" />
+  <text x="1122" y="657" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">P ≥ 0.75</text>
+  <text x="1122" y="675" text-anchor="middle" fill="#fecaca" font-size="11">MALICIOUS</text>
+  <text x="1122" y="692" text-anchor="middle" fill="#fee2e2" font-size="9.5">169/169 Threats Caught</text>
+
+  <text x="965" y="726" text-anchor="middle" fill="#94a3b8" font-size="11">
+    1,200-Sample Live Random Audit: 1,197 Direct Matches  |  3 Gray-Zone Escalations  |  0 Hard FP / FN
+  </text>
+  <text x="965" y="748" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">
+    Serialized Artifacts: models/artifacts/multilayer_cascade.pkl &amp; multilayer_stacked.pkl
+  </text>
+
+  
+  <rect x="1264" y="102" width="312" height="685" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="1264" y="102" width="312" height="34" rx="12" fill="#991b1b" />
+  <text x="1420" y="124" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="bold">STAGE 4: REMEDIATION &amp; RE TOOLS</text>
+
+  
+  <rect x="1280" y="148" width="280" height="106" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.3" />
+  <text x="1420" y="169" text-anchor="middle" fill="#065f46" font-size="12" font-weight="bold">Clean Audit Telemetry</text>
+  <text x="1420" y="190" text-anchor="middle" fill="#334155" font-size="11">• No signature synthesis triggered</text>
+  <text x="1420" y="209" text-anchor="middle" fill="#334155" font-size="11">• Logs per-model risk breakdown</text>
+  <text x="1420" y="234" text-anchor="middle" fill="#047857" font-size="11" font-weight="bold">reports/safe/&lt;name&gt;_report.md</text>
+
+  
+  <rect x="1280" y="268" width="280" height="175" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.4" />
+  <text x="1420" y="289" text-anchor="middle" fill="#92400e" font-size="12" font-weight="bold">Ghidra Deep Static Triage</text>
+  <text x="1420" y="308" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="bold">(Triggered on Gray-Zone 35%–74%)</text>
+  <text x="1420" y="330" text-anchor="middle" fill="#334155" font-size="11">• Full Control-Flow Graph (CFG) recovery</text>
+  <text x="1420" y="349" text-anchor="middle" fill="#334155" font-size="11">• P-Code decompilation of stub routines</text>
+  <text x="1420" y="368" text-anchor="middle" fill="#334155" font-size="11">• Cross-reference (XREF) API call tracing</text>
+  <text x="1420" y="387" text-anchor="middle" fill="#334155" font-size="11">• Resolves packed benign utilities safely</text>
+  <text x="1420" y="422" text-anchor="middle" fill="#92400e" font-size="11" font-weight="bold">reports/review/&lt;name&gt;_report.md</text>
+
+  
+  <rect x="1280" y="458" width="280" height="310" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" />
+  <text x="1420" y="480" text-anchor="middle" fill="#991b1b" font-size="12.5" font-weight="bold">Automated YARA Rule Synthesizer</text>
+  <text x="1420" y="504" text-anchor="middle" fill="#334155" font-size="11">1. Regex extracts 6–48 byte ASCII/Wide strings</text>
+  <text x="1420" y="523" text-anchor="middle" fill="#334155" font-size="11">2. Strips compiler/OS boilerplate strings</text>
+  <text x="1420" y="544" text-anchor="middle" fill="#b91c1c" font-size="11" font-weight="bold">3. Zero-FP Validation Loop:</text>
+  <text x="1420" y="562" text-anchor="middle" fill="#334155" font-size="10.5">Tests candidate strings against 120 clean</text>
+  <text x="1420" y="578" text-anchor="middle" fill="#334155" font-size="10.5">PE files via yara-python / byte guard</text>
+  <text x="1420" y="600" text-anchor="middle" fill="#334155" font-size="11">4. Compiles rule with uint16(0)==0x5A4D</text>
+  <text x="1420" y="618" text-anchor="middle" fill="#334155" font-size="11">&amp; bounded filesize &lt; 1.5× original</text>
+
+  <rect x="1294" y="636" width="252" height="116" rx="6" fill="#991b1b" />
+  <text x="1420" y="658" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">Deployable SOC Containment:</text>
+  <text x="1420" y="680" text-anchor="middle" fill="#fee2e2" font-size="11">• reports/malicious/&lt;sample&gt;.yar</text>
+  <text x="1420" y="700" text-anchor="middle" fill="#fee2e2" font-size="11">• reports/malicious/&lt;sample&gt;_report.md</text>
+  <text x="1420" y="724" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="bold">Ready for SIEM / EDR / YARA scanner</text>
+
+  
+  <rect x="24" y="802" width="1552" height="118" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4" />
+  <rect x="24" y="802" width="1552" height="28" rx="10" fill="#1e293b" />
+  <text x="800" y="821" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold" letter-spacing="0.5">
+    SYSTEM-LEVEL REVERSE ENGINEERING, DISASSEMBLY &amp; ML ECOSYSTEM STACK
+  </text>
+
+  <rect x="42" y="840" width="235" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="159" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">pefile &amp; PE-bear</text>
+  <text x="159" y="878" text-anchor="middle" fill="#475569" font-size="10.5">PE32/PE32+ header parsing, R/W/X</text>
+  <text x="159" y="894" text-anchor="middle" fill="#475569" font-size="10.5">section flags, IAT/EAT &amp; overlay inspection</text>
+
+  <rect x="295" y="840" width="235" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="412" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">Capstone Engine</text>
+  <text x="412" y="878" text-anchor="middle" fill="#475569" font-size="10.5">Linear sweep x86/x64 disassembly</text>
+  <text x="412" y="894" text-anchor="middle" fill="#475569" font-size="10.5">of .text section for opcode distributions</text>
+
+  <rect x="548" y="840" width="235" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="665" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">Ghidra SRE Suite</text>
+  <text x="665" y="878" text-anchor="middle" fill="#475569" font-size="10.5">Control-flow graph &amp; decompiler triage</text>
+  <text x="665" y="894" text-anchor="middle" fill="#475569" font-size="10.5">for gray-zone (35%–74%) escalations</text>
+
+  <rect x="801" y="840" width="245" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="923" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">YARA / yara-python</text>
+  <text x="923" y="878" text-anchor="middle" fill="#475569" font-size="10.5">Automated rule compilation, syntax</text>
+  <text x="923" y="894" text-anchor="middle" fill="#475569" font-size="10.5">check &amp; 120-sample benign FP testing</text>
+
+  <rect x="1064" y="840" width="245" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="1186" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">Scikit-Learn / GBDT / PyTorch</text>
+  <text x="1186" y="878" text-anchor="middle" fill="#475569" font-size="10.5">XGBoost, LightGBM, HistGBDT, ExtraTrees,</text>
+  <text x="1186" y="894" text-anchor="middle" fill="#475569" font-size="10.5">RBF-SVM, ResNet-MLP &amp; OOF Stacking</text>
+
+  <rect x="1327" y="840" width="231" height="68" rx="6" fill="#f1f5f9" stroke="#cbd5e1" />
+  <text x="1442" y="860" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="bold">Host Sandbox Hygiene</text>
+  <text x="1442" y="878" text-anchor="middle" fill="#475569" font-size="10.5">Windows Defender directory exclusions,</text>
+  <text x="1442" y="894" text-anchor="middle" fill="#475569" font-size="10.5">.bin neutralization &amp; .gitignore guard</text>
+
+  
+  
+  <path d="M 283 205 L 315 205 L 315 88 L 965 88 L 965 100" fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="6,3" marker-end="url(#cfArrow)" />
+
+  
+  <line x1="161" y1="439" x2="161" y2="455" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#dfArrow)" />
+  <line x1="283" y1="525" x2="348" y2="525" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#dfArrow)" />
+  <line x1="283" y1="365" x2="348" y2="210" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#dfArrow)" />
+  <line x1="283" y1="680" x2="348" y2="625" stroke="#4f46e5" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#cfArrow)" />
+
+  
+  <line x1="649" y1="736" x2="716" y2="510" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#dfArrow)" />
+  <line x1="649" y1="736" x2="716" y2="184" stroke="#1d4ed8" stroke-width="2.0" marker-end="url(#dfArrow)" />
+
+  
+  <line x1="961" y1="330" x2="980" y2="310" stroke="#059669" stroke-width="2.0" marker-end="url(#okArrow)" />
+  <line x1="961" y1="480" x2="980" y2="505" stroke="#1d4ed8" stroke-width="2.0" marker-end="url(#dfArrow)" />
+  <line x1="965" y1="220" x2="965" y2="230" stroke="#d97706" stroke-width="2.0" stroke-dasharray="4,2" marker-end="url(#cfArrow)" />
+  <line x1="1092" y1="550" x2="1092" y2="570" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#dfArrow)" />
+
+  
+  <line x1="1228" y1="650" x2="1277" y2="205" stroke="#059669" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#okArrow)" />
+  <line x1="1228" y1="668" x2="1277" y2="360" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#cfArrow)" />
+  <line x1="1228" y1="686" x2="1277" y2="585" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="5,3" marker-end="url(#alertArrow)" />
+
+  
+  <path d="M 161 294 L 161 284 L 682 284 L 682 780 L 1245 780 L 1245 555 L 1277 555" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#alertArrow)" />
+</svg>
