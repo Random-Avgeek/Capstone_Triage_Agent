@@ -5,7 +5,7 @@ import hashlib
 import argparse
 from datetime import datetime
 from pathlib import Path
-
+import random
 import joblib
 import numpy as np
 import pandas as pd
@@ -13,13 +13,16 @@ import pefile
 import torch
 import torch.nn as nn
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32, CS_MODE_64
+
 try:
     import yara
     HAS_YARA = True
 except Exception:
     HAS_YARA = False
 
-ARTIFACT_PATH = Path("models/artifacts/multilayer_stacked.pkl")
+CASCADE_ARTIFACT_PATH = Path("models/artifacts/multilayer_cascade.pkl")
+STACKED_ARTIFACT_PATH = Path("models/artifacts/multilayer_stacked.pkl")
+ARTIFACT_PATH = CASCADE_ARTIFACT_PATH  # Backwards compatibility for random_audit_scan.py
 BENIGN_REF_DIR = Path("data/benign")
 REPORTS_ROOT = Path("reports")
 
@@ -186,11 +189,13 @@ def extract_binary_features(file_path: Path):
     return row, raw_bytes, sha256, flagged_apis
 
 
-def heuristic_signal(df: pd.DataFrame) -> np.ndarray:
+def heuristic_signal(df: pd.DataFrame, include_overlay: bool = False) -> np.ndarray:
     s = np.zeros(len(df), dtype=float)
     s += np.where(df["wx_section_count"] > 0, 0.35, 0.0)
     s += np.where(df["max_section_entropy"] >= 7.2, 0.30, 0.0)
     s += np.where((df["total_imports"] <= 5) & (df["max_section_entropy"] >= 6.8), 0.25, 0.0)
+    if include_overlay:
+        s += np.where(df["overlay_ratio"] > 0.50, 0.10, 0.0)
     return np.clip(s, 0.0, 1.0)
 
 
@@ -218,18 +223,27 @@ def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> t
     candidates = extract_candidate_strings(raw_bytes, limit=12)
     max_size = int(len(raw_bytes) * 1.5) + 4096
 
-    # Prune any string that triggers a false positive on clean reference binaries
-    benign_samples = list(BENIGN_REF_DIR.glob("*"))[:120] if BENIGN_REF_DIR.exists() else []
+    benign_samples = [b for b in list(BENIGN_REF_DIR.glob("*"))[:120] if b.is_file()] if BENIGN_REF_DIR.exists() else []
+    benign_blobs = [b.read_bytes() for b in benign_samples] if not HAS_YARA else []
+
     validated_strings = []
     for cand in candidates:
-        test_rule = f'rule test_fp {{ strings: $s = "{cand}" ascii wide condition: $s }}'
-        try:
-            compiled = yara.compile(source=test_rule)
-            fp_hit = any(compiled.match(filepath=str(b)) for b in benign_samples if b.is_file())
+        if HAS_YARA:
+            test_rule = f'rule test_fp {{ strings: $s = "{cand}" ascii wide condition: $s }}'
+            try:
+                compiled = yara.compile(source=test_rule)
+                fp_hit = any(compiled.match(filepath=str(b)) for b in benign_samples)
+                if not fp_hit:
+                    validated_strings.append(cand)
+            except Exception:
+                continue
+        else:
+            raw_cand = cand.replace('\\"', '"').replace("\\\\", "\\").encode("ascii", errors="ignore")
+            wide_cand = raw_cand.decode("ascii", errors="ignore").encode("utf-16le")
+            fp_hit = any((raw_cand in blob or wide_cand in blob) for blob in benign_blobs)
             if not fp_hit:
                 validated_strings.append(cand)
-        except yara.Error:
-            continue
+
         if len(validated_strings) >= 8:
             break
 
@@ -254,28 +268,59 @@ def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> t
         {cond_block}
 }}
 """
-    yara.compile(source=rule_text)
+    if HAS_YARA:
+        yara.compile(source=rule_text)
     return rule_text, len(benign_samples)
 
 
 class MultiLayerTriageEngine:
-    def __init__(self, artifact_path: Path):
+    def __init__(self, target_or_mode: str | Path = "cascade"):
+        if isinstance(target_or_mode, Path):
+            artifact_path = target_or_mode
+            self.mode = "cascade" if "cascade" in artifact_path.name.lower() else "stacked"
+        else:
+            self.mode = target_or_mode.lower()
+            artifact_path = CASCADE_ARTIFACT_PATH if self.mode == "cascade" else STACKED_ARTIFACT_PATH
+
         bundle = joblib.load(artifact_path)
         self.features = bundle["features"]
-        self.learners = bundle["learners"]
         self.scaler = bundle["scaler"]
-        self.meta_clf = bundle["meta_clf"]
 
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        self.mlp = TabularResNet(len(self.features)).to(self.device)
-        self.mlp.load_state_dict(bundle["mlp_state"])
-        self.mlp.eval()
+        if self.mode == "cascade":
+            self.gate = bundle["gate"]
+            self.deep_et = bundle["deep_et"]
+            self.deep_svm = bundle["deep_svm"]
+        else:
+            self.learners = bundle["learners"]
+            self.meta_clf = bundle["meta_clf"]
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            self.mlp = TabularResNet(len(self.features)).to(self.device)
+            self.mlp.load_state_dict(bundle["mlp_state"])
+            self.mlp.eval()
 
     def score_sample(self, feature_row: dict) -> tuple[float, dict]:
         df = pd.DataFrame([feature_row])[self.features].fillna(0)
         X_np = df.values
-
         layer_probs = {}
+
+        if self.mode == "cascade":
+            h_sig = float(heuristic_signal(df, include_overlay=True)[0])
+            gate_p = float(self.gate.predict_proba(X_np)[:, 1][0])
+            layer_probs["Heuristic_Tier1"] = h_sig
+            layer_probs["LightGBM_Gate"] = gate_p
+
+            if (0.15 < gate_p < 0.85) or (h_sig >= 0.65 and gate_p < 0.50):
+                et_p = float(self.deep_et.predict_proba(X_np)[:, 1][0])
+                X_s = np.clip(self.scaler.transform(X_np), -10, 10)
+                svm_p = float(self.deep_svm.predict_proba(X_s)[:, 1][0])
+                layer_probs["ExtraTrees_Deep"] = et_p
+                layer_probs["SVM_RBF_Deep"] = svm_p
+                final_p = 0.45 * gate_p + 0.30 * et_p + 0.25 * svm_p
+            else:
+                final_p = gate_p
+            return final_p, layer_probs
+
+        # Stacked Meta-Ensemble mode
         ordered_keys = ["rf", "et", "xgb", "lgbm", "hgb"]
         base_vector = []
         for k in ordered_keys:
@@ -290,7 +335,7 @@ class MultiLayerTriageEngine:
         layer_probs["ResNet-MLP"] = mlp_p
         base_vector.append(mlp_p)
 
-        h_sig = float(heuristic_signal(df)[0])
+        h_sig = float(heuristic_signal(df, include_overlay=False)[0])
         layer_probs["Heuristic"] = h_sig
 
         meta_in = np.array([base_vector + [h_sig]])
@@ -300,11 +345,11 @@ class MultiLayerTriageEngine:
 
 def triage_file(target: Path, engine: MultiLayerTriageEngine):
     row, raw_bytes, sha256, flagged_apis = extract_binary_features(target)
-    meta_prob, layer_probs = engine.score_sample(row)
+    risk_prob, layer_probs = engine.score_sample(row)
 
-    if meta_prob >= 0.75:
+    if risk_prob >= 0.75:
         verdict, folder = "MALICIOUS", REPORTS_ROOT / "malicious"
-    elif meta_prob >= 0.35:
+    elif risk_prob >= 0.35:
         verdict, folder = "GRAY-ZONE REVIEW", REPORTS_ROOT / "review"
     else:
         verdict, folder = "SAFE", REPORTS_ROOT / "safe"
@@ -319,13 +364,19 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
         yar_file.write_text(yar_text, encoding="utf-8")
         yara_path_str = str(yar_file)
 
+    engine_label = (
+        "Multi-Layer Cascade Gate (07)"
+        if engine.mode == "cascade"
+        else "Stacked Meta-Classifier (09)"
+    )
     layer_lines = "\n".join(f"| {k} | {v*100:.2f}% |" for k, v in layer_probs.items())
     api_list = ", ".join(f"`{a}`" for a in flagged_apis) if flagged_apis else "None detected"
 
     report_md = f"""# Incident Triage Report: `{target.name}`
 - **Timestamp:** {datetime.now().isoformat(timespec='seconds')}
 - **SHA-256:** `{sha256}`
-- **Final Verdict:** **{verdict}** (`{meta_prob*100:.2f}%` Stacked Meta-Risk)
+- **Active Engine:** `{engine.mode.upper()}` (`{engine_label}`)
+- **Final Verdict:** **{verdict}** (`{risk_prob*100:.2f}%` Threat Score)
 - **Synthesized YARA Rule:** `{yara_path_str}` (Validated against {benign_checked} benign binaries: 0 FP)
 
 ## Structural & Disassembly Telemetry
@@ -338,20 +389,30 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
 | Layer / Architecture | Malicious Probability |
 | :--- | :---: |
 {layer_lines}
-| **Stacked Meta-Classifier** | **{meta_prob*100:.2f}%** |
+| **{engine_label}** | **{risk_prob*100:.2f}%** |
 """
     report_file = folder / f"{target.stem}_report.md"
     report_file.write_text(report_md, encoding="utf-8")
 
-    print(f"[{verdict:<16}] {target.name:<32} | Risk: {meta_prob*100:6.2f}% | Report: {report_file}")
+    print(f"[{verdict:<16}] [{engine.mode.upper():<7}] {target.name:<30} | Risk: {risk_prob*100:6.2f}% | Report: {report_file}")
     if verdict == "MALICIOUS":
-        print(f"    -> YARA Rule Compiled & Verified (0 FP / {benign_checked} benign): {yara_path_str}")
+        print(f"    -> YARA Rule Generated & Verified (0 FP / {benign_checked} benign): {yara_path_str}")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Multi-Layer Binary IR Triage & Remediation Agent v2")
     parser.add_argument("target", help="Path to a PE binary (.exe/.dll/.bin) or directory (with --batch)")
-    parser.add_argument("--batch", action="store_true", help="Scan all binaries inside target directory")
+    parser.add_argument("--batch", action="store_true", help="Scan binaries inside target directory")
+    parser.add_argument("--recursive", action="store_true", help="Include subdirectories when using --batch")
+    parser.add_argument("--shuffle", action="store_true", help="Randomize the scan order of batch files")
+    parser.add_argument("--sample", type=int, default=None, help="Randomly select N binaries from the batch")
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible batches")
+    parser.add_argument(
+        "--engine",
+        choices=["cascade", "stacked"],
+        default="cascade",
+        help="cascade = lowest FPR 0.47%% (default); stacked = highest recall 99.24%%",
+    )
     args = parser.parse_args()
 
     target_path = Path(args.target)
@@ -359,8 +420,20 @@ def main():
         print(f"[!] Target not found: {target_path}")
         sys.exit(1)
 
-    engine = MultiLayerTriageEngine(ARTIFACT_PATH)
-    files = [f for f in target_path.glob("*") if f.is_file()] if args.batch else [target_path]
+    if args.batch:
+        iterator = target_path.rglob("*") if args.recursive else target_path.glob("*")
+        files = [f for f in iterator if f.is_file()]
+        rng = random.Random(args.seed)
+
+        if args.sample is not None:
+            files = rng.sample(files, min(args.sample, len(files)))
+        elif args.shuffle:
+            rng.shuffle(files)
+    else:
+        files = [target_path]
+
+    engine = MultiLayerTriageEngine(args.engine)
+    print(f"[*] Scanning {len(files)} binary(s) using {args.engine.upper()} engine...\n")
 
     for f in files:
         try:
