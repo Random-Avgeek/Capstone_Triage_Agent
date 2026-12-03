@@ -2,15 +2,17 @@ import random
 import argparse
 from pathlib import Path
 import pandas as pd
-from triage_and_remediate_v2 import (
+from triage_and_remediate_v3 import (
     ARTIFACT_PATH,
     MultiLayerTriageEngine,
     extract_binary_features,
 )
+import warnings
+warnings.filterwarning("ignore")
 
 BENIGN_DIR = Path("data/benign")
 MALICIOUS_DIR = Path("data/malicious")
-OUT_CSV = Path("random_audit_600.csv")
+OUT_CSV = Path("random_audit_3000.csv")
 
 
 def sample_corpus(total_n: int, balanced: bool, seed: int | None) -> list[tuple[Path, str]]:
@@ -30,7 +32,7 @@ def sample_corpus(total_n: int, balanced: bool, seed: int | None) -> list[tuple[
     return rng.sample(combined, min(total_n, len(combined)))
 
 
-def run_random_audit(sample_size: int = 600, balanced: bool = False, seed: int | None = None):
+def run_random_audit(sample_size: int = 3000, balanced: bool = False, seed: int | None = None):
     samples = sample_corpus(sample_size, balanced, seed)
     engine = MultiLayerTriageEngine(ARTIFACT_PATH)
     print(f"[*] Running Randomized Audit on {len(samples)} binaries (balanced={balanced}, seed={seed})...\n")
@@ -40,8 +42,8 @@ def run_random_audit(sample_size: int = 600, balanced: bool = False, seed: int |
 
     for idx, (fpath, true_repo) in enumerate(samples, 1):
         try:
-            row, _, sha256, _ = extract_binary_features(fpath)
-            meta_prob, layer_probs = engine.score_sample(row)
+            row, raw_bytes, sha256, _ = extract_binary_features(fpath)
+            meta_prob, layer_probs = engine.score_sample(row, raw_bytes=raw_bytes)
         except Exception as e:
             skipped += 1
             continue
@@ -74,6 +76,8 @@ def run_random_audit(sample_size: int = 600, balanced: bool = False, seed: int |
             "lgbm_pct": round(layer_probs["LGBM"] * 100, 2),
             "mlp_pct": round(layer_probs["ResNet-MLP"] * 100, 2),
             "audit_status": status,
+            "byte_cnn_pct": round(layer_probs.get("Byte-1DCNN", 0.0) * 100, 2),
+            "signed": row.get("_auth_signed", False),
         })
 
         if idx % 100 == 0 or idx == len(samples):
@@ -86,7 +90,7 @@ def run_random_audit(sample_size: int = 600, balanced: bool = False, seed: int |
     decided_acc = (matches / decided * 100) if decided else 0.0
 
     print("\n" + "=" * 75)
-    print(f"RANDOMIZED 600-BINARY AUDIT SUMMARY -> Saved to {OUT_CSV}")
+    print(f"RANDOMIZED 3000-BINARY AUDIT SUMMARY -> Saved to {OUT_CSV}")
     print("=" * 75)
     print(f"Total Audited      : {len(df_out)} (Skipped non-PE: {skipped})")
     print(f"Repository Matches : {matches} ({decided_acc:.2f}% accuracy on confident calls)")
@@ -98,8 +102,8 @@ def run_random_audit(sample_size: int = 600, balanced: bool = False, seed: int |
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Random 600-file repo vs. model verification audit")
-    parser.add_argument("-n", "--num", type=int, default=600, help="Number of random files to scan")
+    parser = argparse.ArgumentParser(description="Random 3000-file repo vs. model verification audit")
+    parser.add_argument("-n", "--num", type=int, default=3000, help="Number of random files to scan")
     parser.add_argument("--balanced", action="store_true", help="Sample 50/50 from benign and malicious folders")
     parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducibility")
     args = parser.parse_args()
