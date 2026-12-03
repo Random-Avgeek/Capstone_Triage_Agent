@@ -8,3 +8,5 @@ Method,Accuracy (%),Precision,Recall,F1-Score,ROC-AUC,FPR (%),Latency (ms)
 07_MultiLayer_Cascade,99.39,0.9699,0.9847,0.9773,0.9996,0.47,0.085
 08_MultiLayer_DomainFusion,98.48,0.9028,0.9924,0.9455,0.9991,1.64,0.13
 09_MultiLayer_StackedEnsemble,98.88,0.9286,0.9924,0.9594,0.9994,1.17,0.16
+10_ByteLevel_1DCNN,97.26,0.9062,0.8855,0.8958,0.9876,1.4,1.597
+11_Hybrid_ByteTabular,98.99,0.9416,0.9847,0.9627,0.9994,0.94,1.591
