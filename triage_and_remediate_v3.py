@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 import math
@@ -31,6 +32,13 @@ ARTIFACT_PATH = HYBRID_ARTIFACT_PATH  # Compatible with random_audit_scan.py
 BENIGN_REF_DIR = Path("data/benign")
 REPORTS_ROOT = Path("reports")
 CAMPAIGN_INDEX_PATH = REPORTS_ROOT / "campaign_index" / "campaign_index.json"
+
+# Phase 2: Closed-Loop Self-Healing & Quarantine Paths
+QUARANTINE_DIR = Path("quarantine")
+QUARANTINE_MANIFEST_PATH = REPORTS_ROOT / "quarantine_manifest.json"
+HEALING_STATE_PATH = REPORTS_ROOT / "healing_state.json"
+ACTIVE_SHIELD_PATH = REPORTS_ROOT / "active_shield.yar"
+QUARANTINE_XOR_KEY = b"CAPSTONE_QUAR_V3"
 
 MITRE_API_MAP = {
     "VirtualAlloc": ("T1055", "Process Injection"),
@@ -72,6 +80,283 @@ BOILERPLATE_STRINGS = {
     "advapi32.dll", "ntdll.dll", "msvcrt.dll", "getprocaddress", "loadlibrarya"
 }
 
+
+# =============================================================================
+# Phase 2 Helpers: Atomic I/O, Quarantine Vault, Self-Healing & Unified Shield
+# =============================================================================
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    _atomic_write_bytes(path, text.encode("utf-8"))
+
+
+def _load_json(path: Path, default: dict) -> dict:
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return json.loads(json.dumps(default))
+
+
+def xor_transform(data: bytes, key: bytes = QUARANTINE_XOR_KEY) -> bytes:
+    """Fast, reversible XOR masking to neutralize PE payloads on disk."""
+    if not data:
+        return b""
+    arr = np.frombuffer(data, dtype=np.uint8)
+    k = np.resize(np.frombuffer(key, dtype=np.uint8), arr.shape)
+    return np.bitwise_xor(arr, k).tobytes()
+
+
+def load_healing_state() -> dict:
+    default = {
+        "trusted_hashes": {},
+        "blocked_hashes": {},
+        "pair_adjustments": {},
+        "revoked_yara_rules": [],
+    }
+    state = _load_json(HEALING_STATE_PATH, default)
+    for k, v in default.items():
+        state.setdefault(k, v)
+    return state
+
+
+def save_healing_state(state: dict) -> None:
+    _atomic_write_text(HEALING_STATE_PATH, json.dumps(state, indent=2))
+
+
+def load_quarantine_manifest() -> dict:
+    return _load_json(QUARANTINE_MANIFEST_PATH, {})
+
+
+def save_quarantine_manifest(manifest: dict) -> None:
+    _atomic_write_text(QUARANTINE_MANIFEST_PATH, json.dumps(manifest, indent=2))
+
+
+def quarantine_file(target: Path, sha256: str, raw_bytes: bytes | None = None) -> Path:
+    """Neutralize a malicious file into quarantine/<sha256>.quar and log its origin."""
+    data = raw_bytes if raw_bytes is not None else target.read_bytes()
+    quar_path = QUARANTINE_DIR / f"{sha256}.quar"
+    _atomic_write_bytes(quar_path, xor_transform(data))
+
+    manifest = load_quarantine_manifest()
+    manifest[sha256] = {
+        "filename": target.name,
+        "original_path": str(target.resolve()),
+        "quarantine_path": str(quar_path.resolve()),
+        "quarantined_at": datetime.now().isoformat(timespec="seconds"),
+        "status": "quarantined",
+    }
+    save_quarantine_manifest(manifest)
+
+    if target.exists():
+        target.unlink()
+    return quar_path
+
+
+def restore_from_quarantine(sha256: str) -> Path | None:
+    """Restore a quarantined binary back to its exact original location."""
+    manifest = load_quarantine_manifest()
+    entry = manifest.get(sha256)
+    if not entry:
+        print(f"[!] No quarantine record found for SHA-256: {sha256}")
+        return None
+
+    quar_path = Path(entry["quarantine_path"])
+    if not quar_path.exists():
+        quar_path = QUARANTINE_DIR / f"{sha256}.quar"
+    if not quar_path.exists():
+        print(f"[!] Quarantine payload missing on disk: {quar_path}")
+        return None
+
+    orig_path = Path(entry["original_path"])
+    restored_bytes = xor_transform(quar_path.read_bytes())
+    _atomic_write_bytes(orig_path, restored_bytes)
+    quar_path.unlink(missing_ok=True)
+
+    entry["status"] = "restored"
+    entry["restored_at"] = datetime.now().isoformat(timespec="seconds")
+    save_quarantine_manifest(manifest)
+    print(f"[+] Restored {entry['filename']} -> {orig_path}")
+    return orig_path
+
+
+def lookup_sample_context(sha256: str) -> dict | None:
+    """Resolve imphash, signer, and filename for a previously triaged SHA-256."""
+    index = _load_json(CAMPAIGN_INDEX_PATH, {})
+    for entry in index.values():
+        samples = entry.get("samples", {})
+        if sha256 in samples:
+            s = samples[sha256]
+            return {
+                "filename": s.get("filename", "unknown"),
+                "imphash": entry.get("imphash", "none"),
+                "rich_hash": entry.get("rich_hash", "none"),
+                "auth_signer": s.get("auth_signer", "Unsigned"),
+            }
+    return None
+
+
+def _parse_yara_blocks(text: str) -> dict[str, str]:
+    blocks = {}
+    for m in re.finditer(r"(rule\s+([A-Za-z0-9_]+)\s*\{.*?\n\})", text, flags=re.DOTALL):
+        blocks[m.group(2)] = m.group(1).strip()
+    return blocks
+
+
+def scan_active_shield(raw_bytes: bytes) -> list[str]:
+    """Pre-screen a binary against the consolidated active_shield.yar."""
+    if not HAS_YARA or not ACTIVE_SHIELD_PATH.exists():
+        return []
+    text = ACTIVE_SHIELD_PATH.read_text(encoding="utf-8").strip()
+    if not text:
+        return []
+    try:
+        compiled = yara.compile(source=text)
+        return [m.rule for m in compiled.match(data=raw_bytes)]
+    except Exception:
+        return []
+
+
+def merge_into_active_shield(rule_name: str, rule_text: str, healing_state: dict) -> bool:
+    """Append/update a mutation-tested rule in reports/active_shield.yar."""
+    if rule_name in healing_state.get("revoked_yara_rules", []):
+        return False
+
+    existing_text = ACTIVE_SHIELD_PATH.read_text(encoding="utf-8") if ACTIVE_SHIELD_PATH.exists() else ""
+    blocks = _parse_yara_blocks(existing_text)
+    blocks[rule_name] = rule_text.strip()
+    merged = "\n\n".join(blocks.values()) + "\n"
+
+    if HAS_YARA:
+        try:
+            yara.compile(source=merged)
+        except Exception:
+            return False
+
+    _atomic_write_text(ACTIVE_SHIELD_PATH, merged)
+    return True
+
+
+def prune_yara_rules(
+    rule_names: list[str] | None = None,
+    sha256: str | None = None,
+    healing_state: dict | None = None,
+) -> list[str]:
+    """Remove false-positive or revoked rules from reports/active_shield.yar."""
+    state = healing_state if healing_state is not None else load_healing_state()
+    if not ACTIVE_SHIELD_PATH.exists():
+        return []
+
+    blocks = _parse_yara_blocks(ACTIVE_SHIELD_PATH.read_text(encoding="utf-8"))
+    to_remove = set(rule_names or [])
+    if sha256:
+        for name, block in blocks.items():
+            if f'sha256 = "{sha256}"' in block:
+                to_remove.add(name)
+
+    removed = [name for name in sorted(to_remove) if name in blocks]
+    if not removed:
+        return []
+
+    for name in removed:
+        del blocks[name]
+        if name not in state["revoked_yara_rules"]:
+            state["revoked_yara_rules"].append(name)
+
+    updated_text = ("\n\n".join(blocks.values()) + "\n") if blocks else ""
+    _atomic_write_text(ACTIVE_SHIELD_PATH, updated_text)
+    save_healing_state(state)
+    return removed
+
+
+def apply_healing_calibration(
+    sha256: str,
+    row: dict,
+    risk_prob: float,
+    healing_state: dict,
+) -> tuple[float, str]:
+    """Adjust model probability using analyst overrides and learned (ImpHash, Signer) weights."""
+    if sha256 in healing_state.get("trusted_hashes", {}):
+        return min(risk_prob, 0.05), "Analyst-Verified Safe (Exact Hash Override)"
+    if sha256 in healing_state.get("blocked_hashes", {}):
+        return max(risk_prob, 0.99), "Analyst-Confirmed Malware (Exact Hash Override)"
+
+    pair_key = f"{row.get('_imphash', 'none')}|{row.get('_auth_signer', 'Unsigned')}"
+    delta = float(healing_state.get("pair_adjustments", {}).get(pair_key, 0.0))
+    if delta != 0.0:
+        adjusted = float(np.clip(risk_prob + delta, 0.0, 1.0))
+        direction = "Trust Nudge" if delta < 0 else "Threat Boost"
+        return adjusted, f"Self-Healing {direction} ({delta:+.2f} via `{pair_key}`)"
+    return risk_prob, "None"
+
+
+def heal_false_positive(sha256: str) -> None:
+    """Mark a hash as safe, learn trusted ImpHash+Signer pair, auto-restore, and prune YARA."""
+    state = load_healing_state()
+    ctx = lookup_sample_context(sha256)
+    state["blocked_hashes"].pop(sha256, None)
+    state["trusted_hashes"][sha256] = {
+        "filename": ctx["filename"] if ctx else "unknown",
+        "healed_at": datetime.now().isoformat(timespec="seconds"),
+    }
+
+    pair_note = "No ImpHash/Signer pair recorded yet"
+    if ctx and (ctx["imphash"] != "none" or ctx["auth_signer"] != "Unsigned"):
+        pair_key = f"{ctx['imphash']}|{ctx['auth_signer']}"
+        cur = float(state["pair_adjustments"].get(pair_key, 0.0))
+        new_val = round(max(-0.45, cur - 0.18), 3)
+        state["pair_adjustments"][pair_key] = new_val
+        pair_note = f"{pair_key} -> {new_val:+.3f}"
+
+    save_healing_state(state)
+    print(f"[+] Self-Healed FP: {sha256} | Pair calibration: {pair_note}")
+
+    manifest = load_quarantine_manifest()
+    restored_path = None
+    if sha256 in manifest and manifest[sha256].get("status") == "quarantined":
+        restored_path = restore_from_quarantine(sha256)
+
+    triggered_rules = []
+    if restored_path and restored_path.exists():
+        triggered_rules = scan_active_shield(restored_path.read_bytes())
+
+    revoked = prune_yara_rules(rule_names=triggered_rules, sha256=sha256, healing_state=state)
+    if revoked:
+        print(f"[+] Pruned YARA rule(s) from active_shield.yar: {', '.join(revoked)}")
+
+
+def confirm_malware(sha256: str) -> None:
+    """Confirm a hash as malicious and boost its ImpHash+Signer pair weight."""
+    state = load_healing_state()
+    ctx = lookup_sample_context(sha256)
+    state["trusted_hashes"].pop(sha256, None)
+    state["blocked_hashes"][sha256] = {
+        "filename": ctx["filename"] if ctx else "unknown",
+        "confirmed_at": datetime.now().isoformat(timespec="seconds"),
+    }
+
+    pair_note = "No ImpHash/Signer pair recorded yet"
+    if ctx and (ctx["imphash"] != "none" or ctx["auth_signer"] != "Unsigned"):
+        pair_key = f"{ctx['imphash']}|{ctx['auth_signer']}"
+        cur = float(state["pair_adjustments"].get(pair_key, 0.0))
+        new_val = round(min(0.45, cur + 0.18), 3)
+        state["pair_adjustments"][pair_key] = new_val
+        pair_note = f"{pair_key} -> {new_val:+.3f}"
+
+    save_healing_state(state)
+    print(f"[+] Confirmed Malware: {sha256} | Pair calibration: {pair_note}")
+
+
+# =============================================================================
+# Neural Architectures & Feature Extraction
+# =============================================================================
 
 class ByteLevelMalConv(nn.Module):
     def __init__(self, embed_dim: int = 8, channels: int = 64, kernel_size: int = 256, stride: int = 128, pad_idx: int = 256):
@@ -259,15 +544,22 @@ def extract_binary_features(file_path: Path):
     flagged_apis = [api for api in SUSPICIOUS_APIS if api in imported_apis]
     return row, raw_bytes, sha256, flagged_apis
 
+
 def update_campaign_cluster(sha256: str, filename: str, verdict: str, row: dict) -> dict:
     key = f"{row.get('_imphash', 'none')}:{row.get('_rich_hash', 'none')}"
     CAMPAIGN_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
-    index = json.loads(CAMPAIGN_INDEX_PATH.read_text(encoding="utf-8")) if CAMPAIGN_INDEX_PATH.exists() else {}
+    index = _load_json(CAMPAIGN_INDEX_PATH, {})
     entry = index.setdefault(key, {"imphash": row.get("_imphash", "none"), "rich_hash": row.get("_rich_hash", "none"), "samples": {}})
-    entry["samples"][sha256] = {"filename": filename, "verdict": verdict, "last_seen": datetime.now().isoformat(timespec="seconds")}
-    CAMPAIGN_INDEX_PATH.write_text(json.dumps(index, indent=2), encoding="utf-8")
+    entry["samples"][sha256] = {
+        "filename": filename,
+        "verdict": verdict,
+        "auth_signer": row.get("_auth_signer", "Unsigned"),
+        "last_seen": datetime.now().isoformat(timespec="seconds"),
+    }
+    _atomic_write_text(CAMPAIGN_INDEX_PATH, json.dumps(index, indent=2))
     peers = [v["filename"] for k, v in entry["samples"].items() if k != sha256]
     return {"imphash": entry["imphash"], "rich_hash": entry["rich_hash"], "peer_count": len(peers), "sample_peers": peers[:5]}
+
 
 def map_mitre_techniques(row: dict, flagged_apis: list[str], filename: str) -> list[tuple[str, str]]:
     techs = {}
@@ -284,15 +576,17 @@ def map_mitre_techniques(row: dict, flagged_apis: list[str], filename: str) -> l
             techs[MITRE_API_MAP[api][0]] = MITRE_API_MAP[api][1]
     return sorted(techs.items())
 
+
 def test_yara_mutations(rule_text: str, raw_bytes: bytes, validated_strings: list[str]) -> int:
     rng, hits = random.Random(1337), 0
-    for i in range(10):
+    for _ in range(10):
         buf = bytearray(raw_bytes) + bytes(rng.getrandbits(8) for _ in range(rng.randint(64, 512)))
         if HAS_YARA:
             hits += int(bool(yara.compile(source=rule_text).match(data=bytes(buf))))
         else:
             hits += 1
     return hits
+
 
 def translate_plain_english_risk(
     verdict: str,
@@ -384,6 +678,7 @@ def translate_plain_english_risk(
 
     return headline, reasons, action
 
+
 def explain_binary_signals(row: dict, flagged_apis: list[str], filename: str = "") -> list[str]:
     """Generate human-readable per-binary telemetry attributions for SOC analysts."""
     drivers = []
@@ -447,8 +742,9 @@ def get_benign_reference_pool(sample_size: int = 500) -> list[Path]:
     return _BENIGN_CACHE
 
 
-def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> tuple[str, int]:
-    safe_rule_name = "AutoTriage_" + re.sub(r"[^A-Za-z0-9_]", "_", file_path.stem)[:40]
+def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> tuple[str, str, int, int]:
+    stem_clean = re.sub(r"[^A-Za-z0-9_]", "_", file_path.stem)[:32]
+    safe_rule_name = f"AutoTriage_{stem_clean}_{sha256[:8]}"
     candidates = extract_candidate_strings(raw_bytes, limit=12)
     max_size = int(len(raw_bytes) * 1.5) + 4096
 
@@ -500,7 +796,7 @@ def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> t
     if HAS_YARA:
         yara.compile(source=rule_text)
     mutation_hits = test_yara_mutations(rule_text, raw_bytes, validated_strings)
-    return rule_text, len(benign_samples), mutation_hits
+    return safe_rule_name, rule_text, len(benign_samples), mutation_hits
 
 
 class MultiLayerTriageEngine:
@@ -617,18 +913,38 @@ class MultiLayerTriageEngine:
         return meta_prob, layer_probs
 
 
-def triage_file(target: Path, engine: MultiLayerTriageEngine):
+def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool = False) -> dict:
+    healing_state = load_healing_state()
     row, raw_bytes, sha256, flagged_apis = extract_binary_features(target)
-    risk_prob, layer_probs = engine.score_sample(row, raw_bytes=raw_bytes)
+
+    # Phase 2: Pre-screen with consolidated YARA shield
+    shield_hits = scan_active_shield(raw_bytes)
+    pruned_rules = []
+
+    raw_ml_prob, layer_probs = engine.score_sample(row, raw_bytes=raw_bytes)
+    risk_prob, healing_note = apply_healing_calibration(sha256, row, raw_ml_prob, healing_state)
+
     tab_scores = [v for k, v in layer_probs.items() if k not in ("Byte-1DCNN", "Heuristic", "Heuristic_Tier1")]
     tab_mean = float(np.mean(tab_scores)) if tab_scores else risk_prob
     disagreement_gap = abs(layer_probs.get("Byte-1DCNN", tab_mean) - tab_mean)
     cnn_score = layer_probs.get("Byte-1DCNN", tab_mean)
     is_homoglyph = not target.name.isascii()
-    if is_homoglyph:
+
+    # Apply YARA shield verdict or auto-prune noisy rules on clearly benign / trusted binaries
+    if shield_hits:
+        is_trusted = sha256 in healing_state.get("trusted_hashes", {})
+        is_blocked = sha256 in healing_state.get("blocked_hashes", {})
+        if is_trusted or (raw_ml_prob < 0.15 and not is_homoglyph and not is_blocked):
+            pruned_rules = prune_yara_rules(rule_names=shield_hits, healing_state=healing_state)
+            shield_hits = []
+        else:
+            risk_prob = max(risk_prob, 0.92)
+
+    if is_homoglyph and sha256 not in healing_state.get("trusted_hashes", {}):
         risk_prob = max(risk_prob, 0.45)
     elif disagreement_gap >= 0.55 and max(cnn_score, tab_mean) >= 0.70 and risk_prob < 0.26:
-        risk_prob = 0.32  # Escalate sharp Byte-CNN vs Tabular disagreement to Gray-Zone # Prevent Unicode lookalike filenames from bypassing review
+        if sha256 not in healing_state.get("trusted_hashes", {}):
+            risk_prob = 0.32
 
     low_thresh = 0.26 if engine.mode == "hybrid" else 0.35
     if risk_prob >= 0.75:
@@ -639,12 +955,20 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
         verdict, folder = "SAFE", REPORTS_ROOT / "safe"
 
     folder.mkdir(parents=True, exist_ok=True)
-    yara_path_str, benign_checked, mutation_hits = "N/A", 0, 0
+    yara_path_str, benign_checked, mutation_hits, shield_merged = "N/A", 0, 0, False
     if verdict == "MALICIOUS":
-        yar_text, benign_checked, mutation_hits = build_and_validate_yara(target, raw_bytes, sha256)
+        rule_name, yar_text, benign_checked, mutation_hits = build_and_validate_yara(target, raw_bytes, sha256)
         yar_file = folder / f"{target.stem}.yar"
         yar_file.write_text(yar_text, encoding="utf-8")
         yara_path_str = str(yar_file)
+        if mutation_hits >= 7:
+            shield_merged = merge_into_active_shield(rule_name, yar_text, healing_state)
+
+    quarantined, quarantine_path_str = False, "Not quarantined"
+    if quarantine and verdict == "MALICIOUS":
+        q_path = quarantine_file(target, sha256, raw_bytes=raw_bytes)
+        quarantined = True
+        quarantine_path_str = str(q_path)
 
     cluster = update_campaign_cluster(sha256, target.name, verdict, row)
     mitre_hits = map_mitre_techniques(row, flagged_apis, target.name)
@@ -664,7 +988,14 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
     plain_headline, plain_reasons, plain_action = translate_plain_english_risk(
         verdict, risk_prob, row, flagged_apis, target.name, disagreement_gap
     )
+    if shield_hits:
+        plain_reasons.insert(0, f"**Active YARA Shield Hit:** Matched previously synthesized malware rule(s): `{', '.join(shield_hits)}`.")
+    if quarantined:
+        plain_action = f"**Quarantined:** File neutralized at `{quarantine_path_str}`. Run `--restore {sha256}` to undo."
     plain_reasons_block = "\n".join(f"- {r}" for r in plain_reasons)
+    shield_status = f"Hit ({', '.join(shield_hits)})" if shield_hits else (f"Merged -> {ACTIVE_SHIELD_PATH}" if shield_merged else "Clean")
+    if pruned_rules:
+        shield_status = f"Auto-Pruned Noisy Rule(s): {', '.join(pruned_rules)}"
 
     report_md = f"""# Security Verdict: `{target.name}` — **{verdict}**
 {plain_headline}
@@ -684,6 +1015,9 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
 - **Campaign Cluster (`ImpHash` / `Rich`):** `{cluster['imphash']}` / `{cluster['rich_hash']}` ({peer_info})
 - **Cross-Modal Disagreement Gap:** `{disagreement_gap*100:.2f}%`
 - **Active Engine:** `{engine.mode.upper()}` (`{engine_label}`)
+- **Self-Healing Calibration:** {healing_note}
+- **Unified YARA Shield:** {shield_status}
+- **Quarantine Vault:** `{quarantine_path_str}`
 - **Synthesized YARA Rule:** `{yara_path_str}` (0 FP vs. {benign_checked} benign | Mutation Survival: {mutation_hits}/10)
 
 ### Per-Binary Risk Attribution
@@ -714,16 +1048,41 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
     print(f"    -> Report: {report_file}")
     if verdict == "MALICIOUS":
         print(f"    -> YARA Shield (0 FP / {benign_checked} benign | {mutation_hits}/10 mutants): {yara_path_str}")
+    if quarantined:
+        print(f"    -> QUARANTINED: {quarantine_path_str} (Rollback: --restore {sha256})")
+    if pruned_rules:
+        print(f"    -> [SELF-HEAL] Revoked false-positive YARA rule(s): {', '.join(pruned_rules)}")
+
+    return {
+        "filename": target.name,
+        "sha256": sha256,
+        "verdict": verdict,
+        "risk_prob": risk_prob,
+        "report_path": str(report_file),
+        "yara_path": yara_path_str,
+        "quarantined": quarantined,
+        "quarantine_path": quarantine_path_str if quarantined else None,
+        "shield_hits": shield_hits,
+        "pruned_rules": pruned_rules,
+        "healing_note": healing_note,
+        "plain_headline": plain_headline,
+        "plain_reasons": plain_reasons,
+        "plain_action": plain_action,
+    }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Multi-Modal Binary IR Triage & Remediation Agent v3")
-    parser.add_argument("target", help="Path to a PE binary (.exe/.dll/.bin) or directory (with --batch)")
+    parser = argparse.ArgumentParser(description="Multi-Modal Binary IR Triage & Remediation Agent v3 (Phase 2)")
+    parser.add_argument("target", nargs="?", default=None, help="Path to a PE binary (.exe/.dll/.bin) or directory (with --batch)")
     parser.add_argument("--batch", action="store_true", help="Scan binaries inside target directory")
     parser.add_argument("--recursive", action="store_true", help="Include subdirectories when using --batch")
     parser.add_argument("--shuffle", action="store_true", help="Randomize scan order across batch files")
     parser.add_argument("--sample", type=int, default=None, help="Randomly sample N binaries from batch")
     parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible sampling")
+    parser.add_argument("--quarantine", action="store_true", help="Neutralize confirmed MALICIOUS files into quarantine/")
+    parser.add_argument("--restore", metavar="SHA256", help="Restore a quarantined binary to its original path")
+    parser.add_argument("--heal-fp", metavar="SHA256", help="Mark SHA256 as safe, auto-restore, calibrate ImpHash+Signer, and prune YARA")
+    parser.add_argument("--confirm-malware", metavar="SHA256", help="Confirm SHA256 as malware and boost its ImpHash+Signer weight")
     parser.add_argument(
         "--engine",
         choices=["hybrid", "cascade", "stacked"],
@@ -732,10 +1091,25 @@ def main():
     )
     args = parser.parse_args()
 
+    # Fast-path Phase 2 management commands (no ML model loading required)
+    if args.restore:
+        restore_from_quarantine(args.restore)
+        return
+    if args.heal_fp:
+        heal_false_positive(args.heal_fp)
+        return
+    if args.confirm_malware:
+        confirm_malware(args.confirm_malware)
+        return
+
+    if not args.target:
+        parser.error("Provide a target file/directory, or use --restore / --heal-fp / --confirm-malware.")
+
     target_path = Path(args.target)
     if not target_path.exists():
         print(f"[!] Target not found: {target_path}")
         sys.exit(1)
+
     if args.batch:
         iterator = target_path.rglob("*") if args.recursive else target_path.glob("*")
         files = [f for f in iterator if f.is_file()]
@@ -748,11 +1122,11 @@ def main():
         files = [target_path]
 
     engine = MultiLayerTriageEngine(args.engine)
-    print(f"[*] Scanning {len(files)} binary(s) using {args.engine.upper()} engine...\n")
+    print(f"[*] Scanning {len(files)} binary(s) using {args.engine.upper()} engine (Quarantine: {'ON' if args.quarantine else 'OFF'})...\n")
 
     for f in files:
         try:
-            triage_file(f, engine)
+            triage_file(f, engine, quarantine=args.quarantine)
         except Exception as e:
             print(f"[!] Skipped {f.name}: {e}")
 

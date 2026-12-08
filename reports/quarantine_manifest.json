@@ -1,0 +1,10 @@
+{
+  "834976570610bd599f538796825d144490615760a0056dee1c45398b5e0cd7dd": {
+    "filename": "NuGet.Configuration_83497657.bin",
+    "original_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\data\\malicious\\NuGet.Configuration_83497657.bin",
+    "quarantine_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\quarantine\\834976570610bd599f538796825d144490615760a0056dee1c45398b5e0cd7dd.quar",
+    "quarantined_at": "2026-12-08T22:41:30",
+    "status": "restored",
+    "restored_at": "2026-12-08T22:44:14"
+  }
+}

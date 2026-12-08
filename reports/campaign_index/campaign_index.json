@@ -92,6 +92,12 @@
         "filename": "KBDHELA2_365760eb.dll",
         "verdict": "SAFE",
         "last_seen": "2026-12-08T18:50:00"
+      },
+      "834976570610bd599f538796825d144490615760a0056dee1c45398b5e0cd7dd": {
+        "filename": "NuGet.Configuration_83497657.bin",
+        "verdict": "MALICIOUS",
+        "auth_signer": "Microsoft Corporation1",
+        "last_seen": "2026-12-08T22:41:30"
       }
     }
   },
