@@ -1,0 +1,538 @@
+{
+  "377cbbb5b52e6b71f4c4ec2ff9f040fb:none": {
+    "imphash": "377cbbb5b52e6b71f4c4ec2ff9f040fb",
+    "rich_hash": "none",
+    "samples": {
+      "7eda1844e95b1b87c08fca3a0bcdc1a9a1dc614724d65af6f9560f5fa2c60090": {
+        "filename": "__7eda1844.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:46:23"
+      }
+    }
+  },
+  "dae02f32a21e03ce65412f6e56942daa:none": {
+    "imphash": "dae02f32a21e03ce65412f6e56942daa",
+    "rich_hash": "none",
+    "samples": {
+      "2d78ef9427c7064bb796631b0f26fcf2c9b827b8b251207b477580fca48abdd2": {
+        "filename": "Microsoft.CodeAnalysis.CSharp.Workspaces_2d78ef94.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:07"
+      },
+      "d42a9d42b06fe68d4df52fe9e3017d5baab558ff8e3ef6105c5d562a20a18262": {
+        "filename": "Microsoft.VisualStudio.LanguageServices.VisualBasic_d42a9d42.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:14"
+      },
+      "58176138719f4bb02b7928a37b7eb5054458fb45fafaed761020f1899202f328": {
+        "filename": "WindowsBase_58176138.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:56"
+      }
+    }
+  },
+  "c457c3a53f518626ccd02bd56edd9752:none": {
+    "imphash": "c457c3a53f518626ccd02bd56edd9752",
+    "rich_hash": "none",
+    "samples": {
+      "6623764f49ecc1fae59ebcaf18a794d2b71a2375c477dbd6180936a78eb6233f": {
+        "filename": "6623764f49ecc1fae59ebcaf18a794d2b71a2375c477dbd6180936a78eb6233f_6623764f.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:10"
+      }
+    }
+  },
+  "33ae1819b288f555cbbc99e28861d9e0:none": {
+    "imphash": "33ae1819b288f555cbbc99e28861d9e0",
+    "rich_hash": "none",
+    "samples": {
+      "2ee0a9d07d11534b37a6f801dbd9c2c962d8f154eb3f9f1a2a0e40207229aa01": {
+        "filename": "ONBttnIE_2ee0a9d0.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:12"
+      }
+    }
+  },
+  "b34f154ec913d2d2c435cbd644e91687:none": {
+    "imphash": "b34f154ec913d2d2c435cbd644e91687",
+    "rich_hash": "none",
+    "samples": {
+      "638bec33c6a071ad93ca10b6ecffa66b68d23a5738c9b44db84c3775288393c6": {
+        "filename": "638bec33c6a071ad93ca10b6ecffa66b68d23a5738c9b44db84c3775288393c6_638bec33.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:20"
+      }
+    }
+  },
+  "none:none": {
+    "imphash": "none",
+    "rich_hash": "none",
+    "samples": {
+      "057b0483fee48563e78ff5a4ce27db03b65189d8a9cb16b4e0d9ccdeab769c81": {
+        "filename": "api-ms-win-core-processthreads-l1-1-1_057b0483.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:21"
+      },
+      "8824840d84f561d2b46d13f30484683c36328850a596f1e2ee48bca2e7de2d30": {
+        "filename": "api-ms-win-crt-stdio-l1-1-0_8824840d.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:53"
+      },
+      "32e9a5ee47c90fc2f4b646d33cc693833f745ccf79987b605ec02684a6a06aed": {
+        "filename": "KBDTAILE_32e9a5ee.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:56"
+      },
+      "836566e3b2c72027d941f1e0280eb640cc21a01022aed74ee4800702ffe7923a": {
+        "filename": "mscorier_836566e3.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:56"
+      },
+      "365760eb50dc2549adc1e5629d561b947a8107e23e1ea098767b5a2fc1034e9c": {
+        "filename": "KBDHELA2_365760eb.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:50:00"
+      }
+    }
+  },
+  "c9831e9c549661868e944e465afc6812:none": {
+    "imphash": "c9831e9c549661868e944e465afc6812",
+    "rich_hash": "none",
+    "samples": {
+      "4da81bbdd6b2d690ec7552052984f9e8efcad9b44d18986b1934a82ac54d84fd": {
+        "filename": "4da81bbdd6b2d690ec7552052984f9e8efcad9b44d18986b1934a82ac54d84fd_4da81bbd.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:24"
+      }
+    }
+  },
+  "cbeef51b8ba9e626e4d1abaf147dae7a:none": {
+    "imphash": "cbeef51b8ba9e626e4d1abaf147dae7a",
+    "rich_hash": "none",
+    "samples": {
+      "e69873a3ef03b289aba8a0ec7130247dc5f2a3ce8c3b647b44518a899f39f789": {
+        "filename": "luajit_e69873a3.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:26"
+      }
+    }
+  },
+  "99497cf2b107d28ee945208988325291:none": {
+    "imphash": "99497cf2b107d28ee945208988325291",
+    "rich_hash": "none",
+    "samples": {
+      "f05fd9299143cf9fd825495019c75d1a0ee1af65dbd065069595b319c892fdbf": {
+        "filename": "f05fd9299143cf9fd825495019c75d1a0ee1af65dbd065069595b319c892fdbf_f05fd929.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:27"
+      }
+    }
+  },
+  "9f5156e0f18cb72c4f7b14ed226d8c73:none": {
+    "imphash": "9f5156e0f18cb72c4f7b14ed226d8c73",
+    "rich_hash": "none",
+    "samples": {
+      "fb713b616193795b37842cac2739a52aaab6805b1db177b97a6519b1a656d12e": {
+        "filename": "fb713b616193795b37842cac2739a52aaab6805b1db177b97a6519b1a656d12e_fb713b61.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:29"
+      }
+    }
+  },
+  "4e2bd2c481372f7ab13b83b63b424e97:none": {
+    "imphash": "4e2bd2c481372f7ab13b83b63b424e97",
+    "rich_hash": "none",
+    "samples": {
+      "c563c85b9ef3688a049f29df7424eda621f86e7310159f3065f00d4ca5093759": {
+        "filename": "c563c85b9ef3688a049f29df7424eda621f86e7310159f3065f00d4ca5093759_c563c85b.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:32"
+      }
+    }
+  },
+  "afb8be164cacd939852a098f6d4101f7:none": {
+    "imphash": "afb8be164cacd939852a098f6d4101f7",
+    "rich_hash": "none",
+    "samples": {
+      "b756a02776b6b33394b255ba99f4cc0379cccbe080f36fd80034a5a6e2ffaa3e": {
+        "filename": "Lab18-03.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:35"
+      }
+    }
+  },
+  "91ae93ed3ff0d6f8a4f22d2edd30a58e:none": {
+    "imphash": "91ae93ed3ff0d6f8a4f22d2edd30a58e",
+    "rich_hash": "none",
+    "samples": {
+      "daf077a02d97f18949a32151996f65f679ca0136e2d40078d5304f3200efaa6c": {
+        "filename": "daf077a02d97f18949a32151996f65f679ca0136e2d40078d5304f3200efaa6c_daf077a0.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:38"
+      }
+    }
+  },
+  "712054e88a80262cec0816ffa956a902:none": {
+    "imphash": "712054e88a80262cec0816ffa956a902",
+    "rich_hash": "none",
+    "samples": {
+      "d4b23607c99fa79205d8f620d6f97ff6eb9823bbaea12ab67767c0e9b56128ba": {
+        "filename": "d4b23607c99fa79205d8f620d6f97ff6eb9823bbaea12ab67767c0e9b56128ba_d4b23607.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:40"
+      }
+    }
+  },
+  "ed8b780a3ce7ca4aba78a21f6bc3d4e0:none": {
+    "imphash": "ed8b780a3ce7ca4aba78a21f6bc3d4e0",
+    "rich_hash": "none",
+    "samples": {
+      "abcca82f3148e3d86fd4c026f663274e803b9cc1d8f77a2735b952313d80df37": {
+        "filename": "abcca82f3148e3d86fd4c026f663274e803b9cc1d8f77a2735b952313d80df37_abcca82f.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:43"
+      }
+    }
+  },
+  "2a20305117bc8a951530c2c6447c97c8:none": {
+    "imphash": "2a20305117bc8a951530c2c6447c97c8",
+    "rich_hash": "none",
+    "samples": {
+      "45fe69967b23dcfc2da354be540fa336798da50c46cfa3a7dc5cec23acd89018": {
+        "filename": "ahclient_45fe6996.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:44"
+      }
+    }
+  },
+  "796dcfa664eee7efedc9d927a6d9f3d8:none": {
+    "imphash": "796dcfa664eee7efedc9d927a6d9f3d8",
+    "rich_hash": "none",
+    "samples": {
+      "e24e2721624351f55c825e1f4523f174db4ae19a4f6a5ea6274e7d86a8b0d647": {
+        "filename": "e24e2721624351f55c825e1f4523f174db4ae19a4f6a5ea6274e7d86a8b0d647_e24e2721.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:46"
+      }
+    }
+  },
+  "b4043001d24bd1a5b1e3a3a2bf75f375:none": {
+    "imphash": "b4043001d24bd1a5b1e3a3a2bf75f375",
+    "rich_hash": "none",
+    "samples": {
+      "5a949026912f733fd0fb365a31d9eab84a8a7ab968bab739211d165ac34dc9f2": {
+        "filename": "5a949026912f733fd0fb365a31d9eab84a8a7ab968bab739211d165ac34dc9f2_5a949026.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:47"
+      }
+    }
+  },
+  "76b664ecac5678ea61f872ccea2f9432:none": {
+    "imphash": "76b664ecac5678ea61f872ccea2f9432",
+    "rich_hash": "none",
+    "samples": {
+      "6b287e031263543aba112d3ca36e86ced497480593a2cf3d24ec40410467ac78": {
+        "filename": "AppleMobileDeviceService_main_6b287e03.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:48"
+      }
+    }
+  },
+  "4297bbc367c4885de498adcc8c7ab8db:none": {
+    "imphash": "4297bbc367c4885de498adcc8c7ab8db",
+    "rich_hash": "none",
+    "samples": {
+      "624472d70a4dfbfa2542323a0577e50f1f22ec60996e87eb98b815fd9ae3fc26": {
+        "filename": "24\u5c4a_624472d7.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:51"
+      }
+    }
+  },
+  "86e6c55eeded76a7180148a6b0338e4f:none": {
+    "imphash": "86e6c55eeded76a7180148a6b0338e4f",
+    "rich_hash": "none",
+    "samples": {
+      "a1930caf5af041325bce9c1fb3289571e647a96953da96e5bbbf633fa3034597": {
+        "filename": "a1930caf5af041325bce9c1fb3289571e647a96953da96e5bbbf633fa3034597_a1930caf.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:48:52"
+      }
+    }
+  },
+  "3dbb3768a9c0da204d1d91a61aed45c5:none": {
+    "imphash": "3dbb3768a9c0da204d1d91a61aed45c5",
+    "rich_hash": "none",
+    "samples": {
+      "1d2441dab9fcf7d517922fd68b40483dfa46456c2462e2a686f582d82c1b4dc6": {
+        "filename": "1d2441dab9fcf7d517922fd68b40483dfa46456c2462e2a686f582d82c1b4dc6_1d2441da.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:00"
+      }
+    }
+  },
+  "613abefc74f5bdf7fd90067979fe08d1:none": {
+    "imphash": "613abefc74f5bdf7fd90067979fe08d1",
+    "rich_hash": "none",
+    "samples": {
+      "e7765033fce05b16b91217d2ff9734cdacf39b89216952209da8b5742216b65a": {
+        "filename": "Booster_DLL_e7765033.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:02"
+      }
+    }
+  },
+  "f34d5f2d4577ed6d9ceec516c1f5a744:none": {
+    "imphash": "f34d5f2d4577ed6d9ceec516c1f5a744",
+    "rich_hash": "none",
+    "samples": {
+      "190ef6c6cc7716c61834b22a46a636685b5db7be2712587502b2e9707feb9dac": {
+        "filename": "190ef6c6cc7716c61834b22a46a636685b5db7be2712587502b2e9707feb9dac_190ef6c6.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:04"
+      }
+    }
+  },
+  "ad18c1d3106c7c6f11013ee6469b9bd7:none": {
+    "imphash": "ad18c1d3106c7c6f11013ee6469b9bd7",
+    "rich_hash": "none",
+    "samples": {
+      "2b7b0b98f12fdd9557b9ce4ff73b6ef4fd1a6e13923483188bac177ea88d96ce": {
+        "filename": "WinVV32_2b7b0b98.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:06"
+      }
+    }
+  },
+  "d7b81ae064444ede3332d4a449d19913:none": {
+    "imphash": "d7b81ae064444ede3332d4a449d19913",
+    "rich_hash": "none",
+    "samples": {
+      "955076b19a196afb226d2d5f7a971739b93962b7987195d1530182897cca1c34": {
+        "filename": "Tktable210_955076b1.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:09"
+      }
+    }
+  },
+  "24216706a255de110587649ff38455df:none": {
+    "imphash": "24216706a255de110587649ff38455df",
+    "rich_hash": "none",
+    "samples": {
+      "74e9268a68118bb1ac5154f8f327887715960ccc37ba9dabbe31ecd82dcbaa55": {
+        "filename": "msvcp140_74e9268a.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:10"
+      }
+    }
+  },
+  "310d919c739b07b34fb4ebf810d62ef7:none": {
+    "imphash": "310d919c739b07b34fb4ebf810d62ef7",
+    "rich_hash": "none",
+    "samples": {
+      "1680154a48fd76abbfc256b8e4bfc2f18188aef651e9ba6737884ef75c4a1b39": {
+        "filename": "1680154a48fd76abbfc256b8e4bfc2f18188aef651e9ba6737884ef75c4a1b39_1680154a.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:13"
+      }
+    }
+  },
+  "5bcacc191fabd1aa86f38160754d6fcb:none": {
+    "imphash": "5bcacc191fabd1aa86f38160754d6fcb",
+    "rich_hash": "none",
+    "samples": {
+      "ac9f066bcdbdeab447d612b61f43a4c295ba571f4b49187ae4615396e3f8150d": {
+        "filename": "ac9f066bcdbdeab447d612b61f43a4c295ba571f4b49187ae4615396e3f8150d_ac9f066b.bin",
+        "verdict": "MALICIOUS",
+        "last_seen": "2026-12-08T18:49:14"
+      }
+    }
+  },
+  "f738a1495fe9da81436d727d27d9bf87:none": {
+    "imphash": "f738a1495fe9da81436d727d27d9bf87",
+    "rich_hash": "none",
+    "samples": {
+      "c9470dda1bddeba6c9c69ffb757b316391f2956c0fbba550a765f8b8f735b810": {
+        "filename": "autochk.exe",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:56"
+      }
+    }
+  },
+  "6f18997cd7360eb023c1649ebb1ca229:none": {
+    "imphash": "6f18997cd7360eb023c1649ebb1ca229",
+    "rich_hash": "none",
+    "samples": {
+      "d3edb8ca9b8b6b288fd1b250dcbb157c6f0ff8d12121796c9984b55d10b91d5c": {
+        "filename": "lsmproxy_d3edb8ca.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:56"
+      }
+    }
+  },
+  "82ffd4c04f8da5ca3aad7fe783c8dd45:none": {
+    "imphash": "82ffd4c04f8da5ca3aad7fe783c8dd45",
+    "rich_hash": "none",
+    "samples": {
+      "505c27bfe9d45cb4b2789e9abb0a3da1c9963fdd3a061bc92917522fe748c924": {
+        "filename": "LanguageComponentsInstallerComHandler_505c27bf.exe",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:56"
+      }
+    }
+  },
+  "029a2026d4343801c81411ada9c5d3b2:none": {
+    "imphash": "029a2026d4343801c81411ada9c5d3b2",
+    "rich_hash": "none",
+    "samples": {
+      "3da4ec9edebb92b10312e35d22a39133d9a4421b2f8f4037af4f9af60eabd06e": {
+        "filename": "netshell_3da4ec9e.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:57"
+      }
+    }
+  },
+  "7e4fc72c50bd35d4e76d5a3c21f98355:none": {
+    "imphash": "7e4fc72c50bd35d4e76d5a3c21f98355",
+    "rich_hash": "none",
+    "samples": {
+      "b126a86af7b6e0a56a78855a4219d665570c37dbf80a52157a705a7c58196256": {
+        "filename": "spoolss_b126a86a.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:57"
+      }
+    }
+  },
+  "e06944c518403f775c9c3d3b5156ca77:none": {
+    "imphash": "e06944c518403f775c9c3d3b5156ca77",
+    "rich_hash": "none",
+    "samples": {
+      "74faafc705c798d5ee57b83da6fe4d31553ddf9c91886937892ae08951eebd72": {
+        "filename": "RpcNs4_74faafc7.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:57"
+      }
+    }
+  },
+  "445474cd891120f5ab03cc9df6f149e6:none": {
+    "imphash": "445474cd891120f5ab03cc9df6f149e6",
+    "rich_hash": "none",
+    "samples": {
+      "ca3375df22d15c8f343150cd411d38d09c355737c108c2d95ca0db854a6a21e1": {
+        "filename": "PortableDeviceConnectApi_ca3375df.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:57"
+      }
+    }
+  },
+  "2124dc9e4d07e52a960ef921bce86aae:none": {
+    "imphash": "2124dc9e4d07e52a960ef921bce86aae",
+    "rich_hash": "none",
+    "samples": {
+      "e1d72c80a5c64247952d945583bb13ea47182c4108a489514f0226920053f25b": {
+        "filename": "sstpcfg_e1d72c80.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:57"
+      }
+    }
+  },
+  "a4d32da293a66d493b5a80ec3f36154c:none": {
+    "imphash": "a4d32da293a66d493b5a80ec3f36154c",
+    "rich_hash": "none",
+    "samples": {
+      "df48346d0ab12650657a8c84508c10019c8a1557381a30f54bf585e47fe2ac93": {
+        "filename": "clusapi_df48346d.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:58"
+      }
+    }
+  },
+  "9429b83a599fd0dbafc47f29a9eddd27:none": {
+    "imphash": "9429b83a599fd0dbafc47f29a9eddd27",
+    "rich_hash": "none",
+    "samples": {
+      "44934b94a995efc024d3074655928e1098b45ffb1e6f97dbbe6e53d325f0063d": {
+        "filename": "MSAMRNBSink_44934b94.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:58"
+      }
+    }
+  },
+  "5c8678b1ab48484725b9baa467cd3bd1:none": {
+    "imphash": "5c8678b1ab48484725b9baa467cd3bd1",
+    "rich_hash": "none",
+    "samples": {
+      "cfb50111301c3d678e6ffc11b3f4c21f2c3791cc50374f11fe5048bf7c37934f": {
+        "filename": "wusa_cfb50111.exe",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:58"
+      }
+    }
+  },
+  "d99fef87584fd0e4cef269cd3389e963:none": {
+    "imphash": "d99fef87584fd0e4cef269cd3389e963",
+    "rich_hash": "none",
+    "samples": {
+      "d582701c3fb72ca9278a8f07b7239ed22c78fb29ffce844334f4a6b3d9303d73": {
+        "filename": "PortableDeviceStatus_d582701c.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:58"
+      }
+    }
+  },
+  "75839a313d9625bb1c0194111f62ae31:none": {
+    "imphash": "75839a313d9625bb1c0194111f62ae31",
+    "rich_hash": "none",
+    "samples": {
+      "6004bd81cc8d153777aa2b75744aea062d48ff700a5c3948cf44b75bebd84d44": {
+        "filename": "msxml3_6004bd81.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:59"
+      }
+    }
+  },
+  "3f1e49154d6f91d8a01f5764b21bf998:none": {
+    "imphash": "3f1e49154d6f91d8a01f5764b21bf998",
+    "rich_hash": "none",
+    "samples": {
+      "7b1bb923ff729fd4567ee3703a3ab0b6a8c30838358504be8471e00898007306": {
+        "filename": "WUDFx02000_7b1bb923.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:59"
+      }
+    }
+  },
+  "e74ce249e56083ad62fcdf6a9ee82995:none": {
+    "imphash": "e74ce249e56083ad62fcdf6a9ee82995",
+    "rich_hash": "none",
+    "samples": {
+      "3343578921c37019d7613c23e3c5fcef97eb3f0db02d1c74dbfdfb2ca587b473": {
+        "filename": "VCardParser_33435789.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:49:59"
+      }
+    }
+  },
+  "d5ba2e1558db4191ffe0e59795198d03:none": {
+    "imphash": "d5ba2e1558db4191ffe0e59795198d03",
+    "rich_hash": "none",
+    "samples": {
+      "068f39bdc90465dfbeacfab5954e8ffef71ada10788c0ae4dfecb0baca5fc6a0": {
+        "filename": "MSVidCtl_068f39bd.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:50:00"
+      }
+    }
+  },
+  "34f8e5d0db8b0a18a9893ffc104672c7:none": {
+    "imphash": "34f8e5d0db8b0a18a9893ffc104672c7",
+    "rich_hash": "none",
+    "samples": {
+      "a3ce2729732ff54b3bd8573d16ec5ffa32283e9da70220248740e9e35b191b45": {
+        "filename": "dialclient_a3ce2729.dll",
+        "verdict": "SAFE",
+        "last_seen": "2026-12-08T18:50:00"
+      }
+    }
+  }
+}

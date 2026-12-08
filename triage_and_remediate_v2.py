@@ -223,7 +223,7 @@ def build_and_validate_yara(file_path: Path, raw_bytes: bytes, sha256: str) -> t
     candidates = extract_candidate_strings(raw_bytes, limit=12)
     max_size = int(len(raw_bytes) * 1.5) + 4096
 
-    benign_samples = [b for b in list(BENIGN_REF_DIR.glob("*"))[:120] if b.is_file()] if BENIGN_REF_DIR.exists() else []
+    benign_samples = [b for b in list(BENIGN_REF_DIR.glob("*"))[:300] if b.is_file()] if BENIGN_REF_DIR.exists() else []
     benign_blobs = [b.read_bytes() for b in benign_samples] if not HAS_YARA else []
 
     validated_strings = []
