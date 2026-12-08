@@ -661,41 +661,59 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine):
     api_list = ", ".join(f"`{a}`" for a in flagged_apis) if flagged_apis else "None detected"
     attributions = "\n".join(f"- {item}" for item in explain_binary_signals(row, flagged_apis, target.name))
     auth_badge = f"Signed (`{row['_auth_signer']}`, {row['_auth_cert_size']:,} B)" if row["_auth_signed"] else "Unsigned"
+    plain_headline, plain_reasons, plain_action = translate_plain_english_risk(
+        verdict, risk_prob, row, flagged_apis, target.name, disagreement_gap
+    )
+    plain_reasons_block = "\n".join(f"- {r}" for r in plain_reasons)
 
-    report_md = f"""# Incident Triage Report v3: `{target.name}`
+    report_md = f"""# Security Verdict: `{target.name}` — **{verdict}**
+{plain_headline}
+{plain_action}
+
+## Why This File Was Flagged (Plain-English Summary)
+{plain_reasons_block}
+
+---
+
+<details>
+<summary><strong>Technical Forensic Appendix (Hashes, PE Headers, MITRE ATT&CK & Model Scores)</strong></summary>
+
 - **Timestamp:** {datetime.now().isoformat(timespec='seconds')}
 - **SHA-256:** `{sha256}`
 - **Authenticode Status:** {auth_badge}
 - **Campaign Cluster (`ImpHash` / `Rich`):** `{cluster['imphash']}` / `{cluster['rich_hash']}` ({peer_info})
 - **Cross-Modal Disagreement Gap:** `{disagreement_gap*100:.2f}%`
 - **Active Engine:** `{engine.mode.upper()}` (`{engine_label}`)
-- **Final Verdict:** **{verdict}** (`{risk_prob*100:.2f}%` Threat Score)
 - **Synthesized YARA Rule:** `{yara_path_str}` (0 FP vs. {benign_checked} benign | Mutation Survival: {mutation_hits}/10)
 
-## Per-Binary Risk Attribution
+### Per-Binary Risk Attribution
 {attributions}
-## MITRE ATT&CK Capability Mapping
+
+### MITRE ATT&CK Capability Mapping
 {mitre_block}
 
-## Structural & Disassembly Telemetry
+### Structural & Disassembly Telemetry
 - **File Size:** {row['filesize']:,} bytes | **Sections:** {row['num_sections']} (W+X: {row['wx_section_count']})
 - **Max Section Entropy:** {row['max_section_entropy']:.3f} | **Resource Entropy:** {row['rsrc_entropy']:.3f}
 - **Disassembled Instructions (`.text`):** {row['disasm_insn_count']}
 - **High-Risk Win32 APIs:** {api_list}
 
-## Multi-Modal Ensemble Breakdown
+### Multi-Modal Ensemble Breakdown
 | Layer / Architecture | Malicious Probability |
 | :--- | :---: |
 {layer_lines}
 | **{engine_label}** | **{risk_prob*100:.2f}%** |
+
+</details>
 """
     report_file = folder / f"{target.stem}_report.md"
     report_file.write_text(report_md, encoding="utf-8")
 
-    sig_tag = "SIGNED" if row["_auth_signed"] else "UNSIGNED"
-    print(f"[{verdict:<16}] [{engine.mode.upper():<7}] [{sig_tag:<8}] {target.name:<28} | Risk: {risk_prob*100:6.2f}% | Report: {report_file}")
+    summary_note = re.sub(r"\*\*", "", plain_reasons[0])
+    print(f"[{verdict:<16}] {target.name:<28} | Risk: {risk_prob*100:6.2f}% | {summary_note}")
+    print(f"    -> Report: {report_file}")
     if verdict == "MALICIOUS":
-        print(f"    -> YARA Verified (0 FP / {benign_checked} benign | {mutation_hits}/10 mutants): {yara_path_str}")
+        print(f"    -> YARA Shield (0 FP / {benign_checked} benign | {mutation_hits}/10 mutants): {yara_path_str}")
 
 
 def main():
