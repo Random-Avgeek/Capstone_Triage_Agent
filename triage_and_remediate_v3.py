@@ -718,7 +718,6 @@ def main():
     if not target_path.exists():
         print(f"[!] Target not found: {target_path}")
         sys.exit(1)
-
     if args.batch:
         iterator = target_path.rglob("*") if args.recursive else target_path.glob("*")
         files = [f for f in iterator if f.is_file()]
