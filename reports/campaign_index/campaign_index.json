@@ -540,5 +540,29 @@
         "last_seen": "2026-12-08T18:50:00"
       }
     }
+  },
+  "d71db7d516371970f758bfdbae59b8c4:none": {
+    "imphash": "d71db7d516371970f758bfdbae59b8c4",
+    "rich_hash": "none",
+    "samples": {
+      "e6fc19e1176d2a0fc92adcde9451ea648562e911ed8aa29a84c1a06f4186ab90": {
+        "filename": "aitstatic.exe",
+        "verdict": "SAFE",
+        "auth_signer": "Microsoft Corporation1",
+        "last_seen": "2026-12-09T14:06:27"
+      }
+    }
+  },
+  "c2cf00760cff5fb4ed2ee5bcd3c5fa75:none": {
+    "imphash": "c2cf00760cff5fb4ed2ee5bcd3c5fa75",
+    "rich_hash": "none",
+    "samples": {
+      "cbf3f89f0166b588e903f4283d4824bbeaaeb66ec5910fa2eebe035b39024e0b": {
+        "filename": "_Ra_cbf3f89f.bin",
+        "verdict": "MALICIOUS",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-08T23:11:53"
+      }
+    }
   }
 }

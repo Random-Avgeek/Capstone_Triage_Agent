@@ -6,5 +6,12 @@
     "quarantined_at": "2026-12-08T22:41:30",
     "status": "restored",
     "restored_at": "2026-12-08T22:44:14"
+  },
+  "cbf3f89f0166b588e903f4283d4824bbeaaeb66ec5910fa2eebe035b39024e0b": {
+    "filename": "_Ra_cbf3f89f.bin",
+    "original_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\dropzone\\_Ra_cbf3f89f.bin",
+    "quarantine_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\quarantine\\cbf3f89f0166b588e903f4283d4824bbeaaeb66ec5910fa2eebe035b39024e0b.quar",
+    "quarantined_at": "2026-12-08T23:11:53",
+    "status": "quarantined"
   }
 }

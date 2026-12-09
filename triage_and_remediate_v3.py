@@ -6,6 +6,9 @@ import random
 import hashlib
 import argparse
 import json
+import time
+import subprocess
+from xml.sax.saxutils import escape as xml_escape
 from datetime import datetime
 from pathlib import Path
 
@@ -39,6 +42,10 @@ QUARANTINE_MANIFEST_PATH = REPORTS_ROOT / "quarantine_manifest.json"
 HEALING_STATE_PATH = REPORTS_ROOT / "healing_state.json"
 ACTIVE_SHIELD_PATH = REPORTS_ROOT / "active_shield.yar"
 QUARANTINE_XOR_KEY = b"CAPSTONE_QUAR_V3"
+
+# Phase 3: Windows OS Communication Layer (Live Sentinel)
+WATCH_EXTENSIONS = {".exe", ".dll", ".bin"}
+POWERSHELL_TOAST_APP_ID = r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe"
 
 MITRE_API_MAP = {
     "VirtualAlloc": ("T1055", "Process Injection"),
@@ -353,6 +360,118 @@ def confirm_malware(sha256: str) -> None:
     save_healing_state(state)
     print(f"[+] Confirmed Malware: {sha256} | Pair calibration: {pair_note}")
 
+
+# =============================================================================
+# Phase 3: Windows OS Communication Layer (Live Sentinel & Native Toasts)
+# =============================================================================
+
+def send_windows_toast(title: str, message: str) -> None:
+    """Fire a native Windows Action Center notification via PowerShell (zero pip deps)."""
+    if sys.platform != "win32":
+        return
+
+    clean_title = xml_escape(re.sub(r"[*`]", "", title))[:120]
+    clean_msg = xml_escape(re.sub(r"[*`]", "", message))[:240]
+    ps_title = clean_title.replace("'", "''")
+    ps_msg = clean_msg.replace("'", "''")
+
+    ps_script = f"""
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+$xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>{ps_title}</text><text>{ps_msg}</text></binding></visual></toast>')
+$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{POWERSHELL_TOAST_APP_ID}').Show($toast)
+"""
+    try:
+        subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=6,
+            check=False,
+        )
+    except Exception:
+        pass
+
+
+def _wait_for_file_ready(path: Path, retries: int = 8, delay: float = 0.25) -> bool:
+    """Ensure a newly dropped/downloaded binary has finished writing to disk."""
+    prev_size = -1
+    for _ in range(retries):
+        if not path.exists():
+            return False
+        try:
+            cur_size = path.stat().st_size
+            if cur_size > 0 and cur_size == prev_size:
+                return True
+            prev_size = cur_size
+        except OSError:
+            pass
+        time.sleep(delay)
+    return path.exists()
+
+
+def watch_folder(
+    folder: Path,
+    engine: "MultiLayerTriageEngine",
+    quarantine: bool = False,
+    poll_interval: float = 1.5,
+    enable_toast: bool = True,
+    scan_existing: bool = False,
+) -> None:
+    """Continuously monitor a folder and auto-triage newly arrived .exe/.dll/.bin files."""
+    folder.mkdir(parents=True, exist_ok=True)
+    seen: dict[Path, float] = (
+        {}
+        if scan_existing
+        else {
+            f: f.stat().st_mtime
+            for f in folder.iterdir()
+            if f.is_file() and f.suffix.lower() in WATCH_EXTENSIONS
+        }
+    )
+
+    print(f"[*] Live Sentinel ACTIVE on: {folder.resolve()}")
+    print(f"    -> Engine: {engine.mode.upper()} | Quarantine: {'ON' if quarantine else 'OFF'} | Toasts: {'ON' if enable_toast else 'OFF'}")
+    print(f"    -> Watching {', '.join(sorted(WATCH_EXTENSIONS))} (ignoring {len(seen)} existing file(s)). Press Ctrl+C to stop.\n")
+
+    try:
+        while True:
+            for old_f in list(seen):
+                if not old_f.exists():
+                    seen.pop(old_f, None)
+            for f in list(folder.iterdir()):
+                if not f.is_file() or f.suffix.lower() not in WATCH_EXTENSIONS:
+                    continue
+                try:
+                    mtime = f.stat().st_mtime
+                except OSError:
+                    continue
+
+                if f in seen and seen[f] == mtime:
+                    continue
+                if not _wait_for_file_ready(f):
+                    continue
+
+                seen[f] = mtime
+                try:
+                    result = triage_file(f, engine, quarantine=quarantine)
+                    if enable_toast:
+                        verdict = result["verdict"]
+                        risk_pct = result["risk_prob"] * 100
+                        reason = result["plain_reasons"][0] if result["plain_reasons"] else result["plain_headline"]
+                        suffix = " [QUARANTINED]" if result["quarantined"] else ""
+                        send_windows_toast(
+                            f"{verdict}{suffix}: {result['filename']} ({risk_pct:.1f}%)",
+                            reason,
+                        )
+                except Exception as e:
+                    print(f"[!] Sentinel skipped {f.name}: {e}")
+
+            time.sleep(poll_interval)
+    except KeyboardInterrupt:
+        print("\n[*] Live Sentinel stopped.")
 
 # =============================================================================
 # Neural Architectures & Feature Extraction
@@ -1083,6 +1202,10 @@ def main():
     parser.add_argument("--restore", metavar="SHA256", help="Restore a quarantined binary to its original path")
     parser.add_argument("--heal-fp", metavar="SHA256", help="Mark SHA256 as safe, auto-restore, calibrate ImpHash+Signer, and prune YARA")
     parser.add_argument("--confirm-malware", metavar="SHA256", help="Confirm SHA256 as malware and boost its ImpHash+Signer weight")
+    parser.add_argument("--watch", metavar="FOLDER", help="Continuously monitor a folder for new .exe/.dll/.bin files")
+    parser.add_argument("--poll-interval", type=float, default=1.5, help="Sentinel polling interval in seconds (default: 1.5)")
+    parser.add_argument("--no-toast", action="store_true", help="Disable Windows Action Center toast notifications in --watch mode")
+    parser.add_argument("--scan-existing", action="store_true", help="Also scan files already in --watch folder at startup")
     parser.add_argument(
         "--engine",
         choices=["hybrid", "cascade", "stacked"],
@@ -1101,7 +1224,18 @@ def main():
     if args.confirm_malware:
         confirm_malware(args.confirm_malware)
         return
-
+    if args.watch:
+        engine = MultiLayerTriageEngine(args.engine)
+        watch_folder(
+            Path(args.watch),
+            engine,
+            quarantine=args.quarantine,
+            poll_interval=args.poll_interval,
+            enable_toast=not args.no_toast,
+            scan_existing=args.scan_existing,
+        )
+        return
+    
     if not args.target:
         parser.error("Provide a target file/directory, or use --restore / --heal-fp / --confirm-malware.")
 
