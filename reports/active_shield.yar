@@ -37,3 +37,18 @@ rule AutoTriage__Ra_cbf3f89f_cbf3f89f
     condition:
         uint16(0) == 0x5A4D and filesize < 563585 and 2 of ($str_*)
 }
+
+rule AutoTriage_0def4efe1f06b38753151648066e5755_0def4efe
+{
+    meta:
+        author = "Automated Binary IR Triage Agent v3"
+        date = "2026-12-09"
+        sha256 = "0def4efe1f06b38753151648066e5755d1dcb5bbfbb912f685efb3676104a773"
+        verdict = "MALICIOUS"
+    strings:
+        $str_0 = "`.gfids" ascii wide
+        $str_1 = ".voltbl" ascii wide
+        $str_2 = "B.gehcont" ascii wide
+    condition:
+        uint16(0) == 0x5A4D and filesize < 8054272 and 2 of ($str_*)
+}

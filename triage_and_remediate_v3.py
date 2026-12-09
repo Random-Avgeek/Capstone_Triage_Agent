@@ -7,6 +7,8 @@ import hashlib
 import argparse
 import json
 import time
+import threading
+from typing import Callable
 import subprocess
 from xml.sax.saxutils import escape as xml_escape
 from datetime import datetime
@@ -419,6 +421,8 @@ def watch_folder(
     poll_interval: float = 1.5,
     enable_toast: bool = True,
     scan_existing: bool = False,
+    stop_event: threading.Event | None = None,
+    on_event: Callable[[dict], None] | None = None,
 ) -> None:
     """Continuously monitor a folder and auto-triage newly arrived .exe/.dll/.bin files."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -437,7 +441,7 @@ def watch_folder(
     print(f"    -> Watching {', '.join(sorted(WATCH_EXTENSIONS))} (ignoring {len(seen)} existing file(s)). Press Ctrl+C to stop.\n")
 
     try:
-        while True:
+        while not (stop_event and stop_event.is_set()):
             for old_f in list(seen):
                 if not old_f.exists():
                     seen.pop(old_f, None)
@@ -457,6 +461,8 @@ def watch_folder(
                 seen[f] = mtime
                 try:
                     result = triage_file(f, engine, quarantine=quarantine)
+                    if on_event:
+                        on_event(result)
                     if enable_toast:
                         verdict = result["verdict"]
                         risk_pct = result["risk_prob"] * 100
@@ -1187,6 +1193,21 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
         "plain_headline": plain_headline,
         "plain_reasons": plain_reasons,
         "plain_action": plain_action,
+        "target_path": str(target.resolve()),
+        "auth_badge": auth_badge,
+        "cluster": cluster,
+        "disagreement_gap": disagreement_gap,
+        "layer_probs": layer_probs,
+        "mitre_hits": mitre_hits,
+        "flagged_apis": flagged_apis,
+        "telemetry": {
+            "filesize": row["filesize"],
+            "num_sections": row["num_sections"],
+            "wx_sections": row["wx_section_count"],
+            "max_entropy": row["max_section_entropy"],
+            "rsrc_entropy": row["rsrc_entropy"],
+            "disasm_insns": row["disasm_insn_count"],
+        },
     }
 
 

@@ -549,7 +549,7 @@
         "filename": "aitstatic.exe",
         "verdict": "SAFE",
         "auth_signer": "Microsoft Corporation1",
-        "last_seen": "2026-12-09T14:06:27"
+        "last_seen": "2026-12-09T14:42:28"
       }
     }
   },
@@ -562,6 +562,54 @@
         "verdict": "MALICIOUS",
         "auth_signer": "Unsigned",
         "last_seen": "2026-12-08T23:11:53"
+      }
+    }
+  },
+  "be3a26784445b65cccc44e9aaf5ba129:none": {
+    "imphash": "be3a26784445b65cccc44e9aaf5ba129",
+    "rich_hash": "none",
+    "samples": {
+      "15f6b1abeddcf8e2193c827c741e6585c94d4b2e52738de2bc39b6b68fda3d08": {
+        "filename": "tracerpt_15f6b1ab.exe",
+        "verdict": "SAFE",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-09T14:41:28"
+      }
+    }
+  },
+  "9820c75e88f0b283221b3401e5160247:none": {
+    "imphash": "9820c75e88f0b283221b3401e5160247",
+    "rich_hash": "none",
+    "samples": {
+      "0def4efe1f06b38753151648066e5755d1dcb5bbfbb912f685efb3676104a773": {
+        "filename": "0def4efe1f06b38753151648066e5755d1dcb5bbfbb912f685efb3676104a773_0def4efe.bin",
+        "verdict": "MALICIOUS",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-09T14:41:59"
+      }
+    }
+  },
+  "4f13e6e73235a212876b6d1fa929fffd:none": {
+    "imphash": "4f13e6e73235a212876b6d1fa929fffd",
+    "rich_hash": "none",
+    "samples": {
+      "b6c6bedca4e798f9a6cfae20946688ab0a0c3dbd7de605951b0ffb7b679e4f53": {
+        "filename": "Qt6Core.dll",
+        "verdict": "SAFE",
+        "auth_signer": "Inc.1",
+        "last_seen": "2026-12-09T14:42:40"
+      }
+    }
+  },
+  "50463717bbea19680ecf096faa330618:none": {
+    "imphash": "50463717bbea19680ecf096faa330618",
+    "rich_hash": "none",
+    "samples": {
+      "24e95cc8f517852524f824baf2d5151c6ade0959d117cd658fc908352dc4724e": {
+        "filename": "PE-bear.exe",
+        "verdict": "GRAY-ZONE REVIEW",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-09T14:42:59"
       }
     }
   }
