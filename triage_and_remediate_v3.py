@@ -13,7 +13,18 @@ import subprocess
 from xml.sax.saxutils import escape as xml_escape
 from datetime import datetime
 from pathlib import Path
-
+from extract_features_v3 import extract_binary_features_v3
+try:
+    from defender_oracle import scan_with_defender
+except ImportError:
+    def scan_with_defender(file_path, timeout_sec: int = 25) -> dict:
+        return {
+            "available": False,
+            "verdict": "UNAVAILABLE",
+            "threat_name": None,
+            "exit_code": -1,
+            "detail": "defender_oracle.py not found",
+        }
 import joblib
 import numpy as np
 import pandas as pd
@@ -423,6 +434,8 @@ def watch_folder(
     scan_existing: bool = False,
     stop_event: threading.Event | None = None,
     on_event: Callable[[dict], None] | None = None,
+    use_defender: bool = True,
+    auto_heal_defender: bool = False,
 ) -> None:
     """Continuously monitor a folder and auto-triage newly arrived .exe/.dll/.bin files."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -460,7 +473,13 @@ def watch_folder(
 
                 seen[f] = mtime
                 try:
-                    result = triage_file(f, engine, quarantine=quarantine)
+                    result = triage_file(
+                        f,
+                        engine,
+                        quarantine=quarantine,
+                        use_defender=use_defender,
+                        auto_heal_defender=auto_heal_defender,
+                    )
                     if on_event:
                         on_event(result)
                     if enable_toast:
@@ -1038,7 +1057,13 @@ class MultiLayerTriageEngine:
         return meta_prob, layer_probs
 
 
-def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool = False) -> dict:
+def triage_file(
+    target: Path,
+    engine: MultiLayerTriageEngine,
+    quarantine: bool = False,
+    use_defender: bool = True,
+    auto_heal_defender: bool = False,
+) -> dict:
     healing_state = load_healing_state()
     row, raw_bytes, sha256, flagged_apis = extract_binary_features(target)
 
@@ -1046,6 +1071,9 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
     shield_hits = scan_active_shield(raw_bytes)
     pruned_rules = []
 
+    v3_feats = extract_binary_features_v3(target)
+    if v3_feats:
+        row.update(v3_feats)
     raw_ml_prob, layer_probs = engine.score_sample(row, raw_bytes=raw_bytes)
     risk_prob, healing_note = apply_healing_calibration(sha256, row, raw_ml_prob, healing_state)
 
@@ -1072,6 +1100,70 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
             risk_prob = 0.32
 
     low_thresh = 0.26 if engine.mode == "hybrid" else 0.35
+
+    # Phase 3.5: Local Microsoft Defender Second-Opinion Oracle (read-only, ignores exclusions)
+    def_res = (
+        scan_with_defender(target)
+        if use_defender
+        else {"available": False, "verdict": "DISABLED", "threat_name": None, "exit_code": -1, "detail": "Disabled"}
+    )
+    def_verdict = def_res.get("verdict", "UNAVAILABLE")
+    def_threat = def_res.get("threat_name")
+    defender_badge = (
+        f"THREAT ({def_threat})"
+        if def_verdict == "MALICIOUS"
+        else ("CLEAN (No Threats)" if def_verdict == "CLEAN" else def_verdict)
+    )
+    consensus_status = "Single-Engine ML"
+    defender_note_reason = None
+
+    if def_verdict == "MALICIOUS":
+        if risk_prob >= 0.75:
+            consensus_status = f"DUAL-CONFIRMED MALICIOUS ({def_threat})"
+            risk_prob = max(risk_prob, 0.96)
+        else:
+            consensus_status = f"DEFENDER SIGNATURE CATCH ({def_threat})"
+            risk_prob = max(risk_prob, 0.95)
+            defender_note_reason = (
+                f"**Microsoft Defender Signature Match (`{def_threat}`):** Flagged by local Windows Defender "
+                "antivirus signatures and escalated to MALICIOUS."
+            )
+        if auto_heal_defender and sha256 not in healing_state.get("blocked_hashes", {}):
+            update_campaign_cluster(sha256, target.name, "MALICIOUS", row)
+            confirm_malware(sha256)
+            healing_state = load_healing_state()
+            healing_note = f"Auto-Confirmed via Microsoft Defender ({def_threat})"
+
+    elif def_verdict == "CLEAN":
+        if risk_prob >= low_thresh:
+            if auto_heal_defender and not is_homoglyph:
+                update_campaign_cluster(sha256, target.name, "SAFE", row)
+                heal_false_positive(sha256)
+                healing_state = load_healing_state()
+                risk_prob = min(risk_prob, 0.05)
+                healing_note = "Auto-Healed via Microsoft Defender Clean Verification"
+                consensus_status = "DEFENDER-CLEARED (AUTO-HEALED SAFE)"
+                defender_note_reason = (
+                    "**Microsoft Defender Cleared (`CLEAN`):** Local Defender verified zero threats; closed-loop "
+                    "self-healing marked this hash safe, nudged publisher weights, and pruned noisy YARA rules."
+                )
+            else:
+                if risk_prob >= 0.75:
+                    risk_prob = min(risk_prob, 0.72)
+                    consensus_status = "DISAGREEMENT: ML High vs. Defender Clean (Held for Review)"
+                    defender_note_reason = (
+                        "**Cross-Engine Disagreement (ML High vs. Defender Clean):** Local Defender found no known "
+                        "signature—held in Gray-Zone Review (could be a dual-use utility or signature-evading sample)."
+                    )
+                else:
+                    consensus_status = "DISAGREEMENT: ML Gray-Zone vs. Defender Clean"
+                    defender_note_reason = (
+                        "**Microsoft Defender Cleared (`CLEAN`):** Local Defender reported no threats; click "
+                        "'Mark Safe (Heal FP)' to permanently trust this tool/publisher."
+                    )
+        else:
+            consensus_status = "DUAL-VERIFIED SAFE"
+
     if risk_prob >= 0.75:
         verdict, folder = "MALICIOUS", REPORTS_ROOT / "malicious"
     elif risk_prob >= low_thresh:
@@ -1113,6 +1205,8 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
     plain_headline, plain_reasons, plain_action = translate_plain_english_risk(
         verdict, risk_prob, row, flagged_apis, target.name, disagreement_gap
     )
+    if defender_note_reason:
+        plain_reasons.insert(0, defender_note_reason)
     if shield_hits:
         plain_reasons.insert(0, f"**Active YARA Shield Hit:** Matched previously synthesized malware rule(s): `{', '.join(shield_hits)}`.")
     if quarantined:
@@ -1137,6 +1231,8 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
 - **Timestamp:** {datetime.now().isoformat(timespec='seconds')}
 - **SHA-256:** `{sha256}`
 - **Authenticode Status:** {auth_badge}
+- **Microsoft Defender Oracle:** `{defender_badge}`
+- **Dual-Engine Consensus:** `{consensus_status}`
 - **Campaign Cluster (`ImpHash` / `Rich`):** `{cluster['imphash']}` / `{cluster['rich_hash']}` ({peer_info})
 - **Cross-Modal Disagreement Gap:** `{disagreement_gap*100:.2f}%`
 - **Active Engine:** `{engine.mode.upper()}` (`{engine_label}`)
@@ -1195,6 +1291,10 @@ def triage_file(target: Path, engine: MultiLayerTriageEngine, quarantine: bool =
         "plain_action": plain_action,
         "target_path": str(target.resolve()),
         "auth_badge": auth_badge,
+        "defender_verdict": def_verdict,
+        "defender_threat": def_threat,
+        "defender_badge": defender_badge,
+        "consensus_status": consensus_status,
         "cluster": cluster,
         "disagreement_gap": disagreement_gap,
         "layer_probs": layer_probs,
@@ -1227,6 +1327,8 @@ def main():
     parser.add_argument("--poll-interval", type=float, default=1.5, help="Sentinel polling interval in seconds (default: 1.5)")
     parser.add_argument("--no-toast", action="store_true", help="Disable Windows Action Center toast notifications in --watch mode")
     parser.add_argument("--scan-existing", action="store_true", help="Also scan files already in --watch folder at startup")
+    parser.add_argument("--no-defender", action="store_true", help="Disable local Microsoft Defender second-opinion oracle")
+    parser.add_argument("--auto-heal-defender", action="store_true", help="Automatically self-heal when Defender clears a flagged file")
     parser.add_argument(
         "--engine",
         choices=["hybrid", "cascade", "stacked"],
@@ -1254,6 +1356,8 @@ def main():
             poll_interval=args.poll_interval,
             enable_toast=not args.no_toast,
             scan_existing=args.scan_existing,
+            use_defender=not args.no_defender,
+            auto_heal_defender=args.auto_heal_defender,
         )
         return
     
@@ -1281,7 +1385,7 @@ def main():
 
     for f in files:
         try:
-            triage_file(f, engine, quarantine=args.quarantine)
+            triage_file(f, engine, quarantine=args.quarantine, use_defender=not args.no_defender, auto_heal_defender=args.auto_heal_defender)
         except Exception as e:
             print(f"[!] Skipped {f.name}: {e}")
 

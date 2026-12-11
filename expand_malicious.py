@@ -5,16 +5,27 @@ import zipfile
 import hashlib
 import requests
 import pefile
+import urllib3
 from pathlib import Path
 
-TARGET_DIR = Path(r"Capstone_Triage\data\malicious")
-TARGET_DIR.mkdir(parents=True, exist_ok=True)
-TARGET_TOTAL = 650
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except Exception:
+    pass
+BASE_DIR = Path(__file__).resolve().parent
+TARGET_DIR = BASE_DIR / "data" / "malicious"
+TARGET_TOTAL = 3000
 
 MB_DAILY_URL = "https://datalake.abuse.ch/malware-bazaar/daily/"
 THEZOO_TREE_API = "https://api.github.com/repos/ytisf/theZoo/git/trees/master?recursive=1"
 THEZOO_RAW_BASE = "https://raw.githubusercontent.com/ytisf/theZoo/master/"
 HEADERS = {"User-Agent": "Mozilla/5.0"}
+
+SESSION = requests.Session()
+SESSION.headers.update(HEADERS)
+SESSION.verify = False
 
 def get_sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -37,7 +48,7 @@ def is_valid_pe_bytes(data: bytes) -> bool:
         return False
 
 def download_with_progress(url: str, label: str) -> bytes:
-    resp = requests.get(url, headers=HEADERS, stream=True, timeout=60)
+    resp = SESSION.get(url, stream=True, timeout=60)
     resp.raise_for_status()
     total = int(resp.headers.get("content-length", 0))
     buf = io.BytesIO()
@@ -90,10 +101,13 @@ def extract_pe_from_zip(raw_bytes: bytes, passwords: list, seen_hashes: set, cou
 def pull_malwarebazaar_daily(seen_hashes: set, count: int) -> int:
     print("[*] Fetching MalwareBazaar daily batch index...")
     try:
-        html = requests.get(MB_DAILY_URL, headers=HEADERS, timeout=30).text
+        html = SESSION.get(MB_DAILY_URL, timeout=30).text
         zips = sorted(set(re.findall(r'href="(\d{4}-\d{2}-\d{2}\.zip)"', html)), reverse=True)
+        if not zips:
+            print("[!] No zip links found (network/firewall may be blocking datalake.abuse.ch — try a mobile hotspot).")
+            return count
         print(f"[*] Found {len(zips)} daily archives. Pulling latest batches...")
-        for zname in zips[:10]:
+        for zname in zips[:30]:
             if count >= TARGET_TOTAL:
                 break
             raw_zip = download_with_progress(MB_DAILY_URL + zname, f"MalwareBazaar {zname}")

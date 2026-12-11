@@ -28,15 +28,18 @@ PALETTE = {
 
 OPERATOR_MANUAL_TEXT = """CAPSTONE TRIAGE AGENT v3 — OPERATOR MANUAL & FIELD GUIDE
 
-1. DETECTION ENGINES (TOP BAR SELECTOR)
+1. MULTI-MODAL DETECTION ENGINES & 278-FEATURE PIPELINE
+   All three engines evaluate 278 reverse-engineered features (PE-bear forensics,
+   SIG.txt packer signatures, 100 Win32/NT APIs + 6 capability clusters, Capstone
+   Control-Flow Graph basic blocks/bigrams, and 4-quartile sliding entropy):
    • HYBRID (Default — Byte-1DCNN + Tabular Meta-Learner):
-     Combines 4 gradient-boosted/tree models, a PyTorch Tabular ResNet-MLP,
-     a raw-byte 1D Convolutional Neural Network (MalConv-style), and PE heuristics.
+     Fuses 4 tree/gradient-boosted models (ET, XGB, LGBM, HGB), a PyTorch Tabular
+     ResNet-MLP, a raw-byte 1D-CNN (MalConv-style, first 32 KB), and PE heuristics.
      Best overall balance for general incident response and unknown packed binaries.
-   • CASCADE (Lowest False-Positive Rate — 0.47% FPR):
+   • CASCADE (Lowest False-Positive Rate):
      Fast LightGBM Tier-1 gate that escalates ambiguous or high-entropy samples
      to Deep ExtraTrees + RBF-SVM layers. Ideal when alert fatigue must be minimal.
-   • STACKED (Highest Recall — 99.24%):
+   • STACKED (Peak Tabular Recall):
      6-model tabular ensemble (RF, ET, XGB, LGBM, HGB, ResNet-MLP) + heuristics
      fused by a meta-learner. Ideal for aggressive malware hunting.
 
@@ -44,34 +47,50 @@ OPERATOR_MANUAL_TEXT = """CAPSTONE TRIAGE AGENT v3 — OPERATOR MANUAL & FIELD G
    • SAFE (< 26% Hybrid | < 35% Cascade/Stacked):
      Standard Windows PE layout, normal section entropy, and benign API usage.
    • GRAY-ZONE REVIEW (26%–74.9% Hybrid | 35%–74.9% Cascade/Stacked):
-     Triggered by unusual structural traits, Unicode homoglyph filenames, or sharp
-     disagreement between raw byte patterns and outer PE headers. Hold in sandbox.
+     Triggered by unusual structural traits, Unicode homoglyph filenames, sharp
+     cross-modal disagreement (Byte-1DCNN vs. Tabular), or ML-vs-Defender
+     disagreement. Hold in sandbox or verify before running.
    • MALICIOUS (>= 75%):
-     High-confidence threat. Automatically synthesizes a mutation-tested YARA rule
-     (validated against 500 benign Windows binaries) and merges high-survival rules
+     High-confidence threat. Synthesizes a mutation-tested YARA rule (validated
+     against 500 benign Windows binaries) and merges high-survival rules
      (>= 7/10 mutants) into reports/active_shield.yar.
 
-3. STATIC DROP-BOX VS. DYNAMIC DROPZONE (LIVE SENTINEL)
+3. MICROSOFT DEFENDER SECOND-OPINION ORACLE & DUAL CONSENSUS
+   • Non-Destructive Local Verification:
+     Invokes Windows Defender's MpCmdRun.exe (-ScanType 3 -DisableRemediation)
+     in read-only mode, bypassing workspace exclusions without altering files.
+   • Dual-Engine Consensus Matrix:
+     - DUAL-VERIFIED SAFE: Both ML and Defender report clean.
+     - DUAL-CONFIRMED MALICIOUS / DEFENDER SIGNATURE CATCH: Escalated to >= 95%
+       MALICIOUS with Microsoft's exact threat signature attached.
+     - DISAGREEMENT (ML High vs. Defender Clean): Caps risk at 72.00%
+       (GRAY-ZONE REVIEW) so dual-use tools (e.g., emu8086) are never auto-deleted.
+   • Auto-Heal Defender Clean Disagreements:
+     When enabled, binaries flagged by ML/YARA but cleared by Defender are
+     automatically trusted, calibrated via (ImpHash | Signer), and pruned from
+     active_shield.yar.
+
+4. STATIC DROP-BOX VS. DYNAMIC DROPZONE (LIVE SENTINEL)
    • Static Drop-Box (On-Demand):
      Click the drop card or use 'Browse File' / 'Batch Folder' to scan binaries
-     immediately. Enable 'Auto-Quarantine Malicious Files' to neutralize hits on sight.
+     immediately. Enable 'Auto-Quarantine Malicious Files' to neutralize hits.
    • Dynamic Dropzone (Live Sentinel):
-     Continuously monitors a target folder (default: dropzone\\) for .exe, .dll, and .bin
-     arrivals.
-       - Scan Existing Files on Start OFF (default): Snapshots existing files at startup
-         and only scans newly dropped/downloaded binaries (safe for Downloads\\).
-       - Scan Existing Files on Start ON (--scan-existing): Immediately sweeps files
-         already sitting in the folder when Start Sentinel is clicked.
-       - Windows Action Center Toasts: Fires native Windows notifications via PowerShell
-         with zero external dependencies.
+     Continuously monitors a target folder (default: dropzone\\) for .exe, .dll,
+     and .bin arrivals.
+       - Scan Existing Files on Start OFF (default): Snapshots existing files at
+         startup and only scans newly arrived binaries (safe for Downloads\\).
+       - Scan Existing Files on Start ON (--scan-existing): Immediately sweeps
+         files already sitting in the folder when Start Sentinel is clicked.
+       - Windows Action Center Toasts: Fires native Windows notifications via
+         PowerShell with zero external dependencies.
 
-4. QUARANTINE VAULT & 1-CLICK ROLLBACK
-   • Neutralization: Quarantined threats are XOR-masked (CAPSTONE_QUAR_V3) and stored
-     as quarantine/<sha256>.quar so they cannot execute or trigger OS locks.
-   • Rollback: Click 'Restore' on the Verdict Card or inside Tab 2 (Vault) to reverse
-     the mask and place the binary back at its exact original path.
+5. QUARANTINE VAULT & 1-CLICK ROLLBACK (TAB 2)
+   • Neutralization: Quarantined threats are XOR-masked (CAPSTONE_QUAR_V3) and
+     stored as quarantine/<sha256>.quar so they cannot execute or trigger OS locks.
+   • Rollback: Click 'Restore' on the Verdict Card or inside Tab 2 (Vault) to
+     reverse the mask and place the binary back at its exact original path.
 
-5. ANALYST-IN-THE-LOOP SELF-HEALING & YARA PRUNING
+6. ANALYST-IN-THE-LOOP SELF-HEALING & YARA PRUNING
    • Mark Safe (Heal FP):
      1) Locks the SHA-256 in trusted_hashes (forces future risk <= 5%).
      2) Nudges the binary's (ImpHash | Authenticode Signer) pair weight by -0.18
@@ -80,7 +99,7 @@ OPERATOR_MANUAL_TEXT = """CAPSTONE TRIAGE AGENT v3 — OPERATOR MANUAL & FIELD G
      4) Scans and revokes any offending rule from reports/active_shield.yar.
    • Confirm Malware:
      Locks the SHA-256 in blocked_hashes (>= 99% risk) and boosts its
-     (ImpHash | Signer) pair weight by +0.18 (up to +0.45) without retraining models.
+     (ImpHash | Signer) pair weight by +0.18 (up to +0.45) without retraining.
 """
 
 
@@ -107,6 +126,8 @@ class TriageCommandCenter(tk.Tk):
 
         # Tab 1 controls
         self.static_auto_quar = tk.BooleanVar(value=True)
+        self.use_defender = tk.BooleanVar(value=True)
+        self.auto_heal_defender = tk.BooleanVar(value=False)
         self.watch_folder_var = tk.StringVar(value=str(Path("dropzone").resolve()))
         self.watch_scan_existing = tk.BooleanVar(value=False)
         self.watch_auto_quar = tk.BooleanVar(value=True)
@@ -301,6 +322,12 @@ class TriageCommandCenter(tk.Tk):
         ttk.Checkbutton(
             left, text="Auto-Quarantine Malicious Files", variable=self.static_auto_quar
         ).pack(anchor="w", pady=(6, 10))
+        ttk.Checkbutton(
+            left, text="Microsoft Defender Second-Opinion", variable=self.use_defender
+        ).pack(anchor="w")
+        ttk.Checkbutton(
+            left, text="Auto-Heal Defender Clean Disagreements", variable=self.auto_heal_defender
+        ).pack(anchor="w", pady=(0, 8))
 
         tk.Frame(left, bg=PALETTE["card"], height=1).pack(fill="x", pady=4)
 
@@ -897,12 +924,20 @@ class TriageCommandCenter(tk.Tk):
     def _run_scan_async(self, files: list[Path], quarantine: bool) -> None:
         self._set_scan_buttons_state("disabled")
         self.status_var.set(f"● Scanning {len(files)} file(s)...")
+        use_def = self.use_defender.get()
+        auto_heal = self.auto_heal_defender.get()
+        triage_params = inspect.signature(core.triage_file).parameters
 
         def _worker():
             scanned = 0
             for f in files:
                 try:
-                    res = core.triage_file(f, self.engine, quarantine=quarantine)
+                    kwargs = {"quarantine": quarantine}
+                    if "use_defender" in triage_params:
+                        kwargs["use_defender"] = use_def
+                    if "auto_heal_defender" in triage_params:
+                        kwargs["auto_heal_defender"] = auto_heal
+                    res = core.triage_file(f, self.engine, **kwargs)
                     res.setdefault("target_path", str(f.resolve()))
                     scanned += 1
                     self.ui_queue.put(("scan_result", res))
@@ -928,6 +963,8 @@ class TriageCommandCenter(tk.Tk):
         quarantine = self.watch_auto_quar.get()
         enable_toast = self.watch_toasts.get()
         scan_existing = self.watch_scan_existing.get()
+        use_def = self.use_defender.get()
+        auto_heal = self.auto_heal_defender.get()
 
         self.sentinel_stop.clear()
         self.btn_start_sentinel.config(state="disabled")
@@ -940,6 +977,11 @@ class TriageCommandCenter(tk.Tk):
         def _worker():
             sig_params = inspect.signature(core.watch_folder).parameters
             if "stop_event" in sig_params and "on_event" in sig_params:
+                w_kwargs = {}
+                if "use_defender" in sig_params:
+                    w_kwargs["use_defender"] = use_def
+                if "auto_heal_defender" in sig_params:
+                    w_kwargs["auto_heal_defender"] = auto_heal
                 core.watch_folder(
                     folder=folder,
                     engine=self.engine,
@@ -948,6 +990,7 @@ class TriageCommandCenter(tk.Tk):
                     scan_existing=scan_existing,
                     stop_event=self.sentinel_stop,
                     on_event=lambda r: self.ui_queue.put(("sentinel_event", r)),
+                    
                 )
             else:
                 # Built-in fallback loop if backend watch_folder lacks stop_event/on_event
@@ -1016,7 +1059,9 @@ class TriageCommandCenter(tk.Tk):
 
     def _append_feed(self, res: dict) -> None:
         q_tag = " [QUARANTINED]" if res.get("quarantined") else ""
-        self._log_feed_line(f"[{res['verdict']}] {res['filename']} ({res['risk_prob']*100:.1f}%){q_tag}")
+        d_ver = res.get("defender_verdict", "")
+        d_tag = f" [DEF:{d_ver}]" if d_ver and d_ver not in ("DISABLED", "UNAVAILABLE") else ""
+        self._log_feed_line(f"[{res['verdict']}] {res['filename']} ({res['risk_prob']*100:.1f}%){d_tag}{q_tag}")
 
     def _toggle_forensics(self) -> None:
         if self.forensics_visible.get():
@@ -1045,7 +1090,10 @@ class TriageCommandCenter(tk.Tk):
 
         clean_action = res.get("plain_action", "").replace("**", "")
         self.verdict_title_lbl.config(text=f"{verdict} — {res.get('risk_prob', 0.0)*100:.2f}% THREAT CONFIDENCE")
-        self.verdict_file_lbl.config(text=f"File: {res.get('filename', 'unknown')}   |   SHA-256: {res.get('sha256', '')[:16]}...")
+        def_badge = res.get("defender_badge", "Disabled")
+        self.verdict_file_lbl.config(
+            text=f"File: {res.get('filename', 'unknown')}   |   SHA-256: {res.get('sha256', '')[:16]}...   |   Defender: {def_badge}"
+        )
         self.verdict_action_lbl.config(text=clean_action)
 
         self.reasons_text.config(state="normal")
@@ -1081,6 +1129,8 @@ class TriageCommandCenter(tk.Tk):
         forensic_dump = (
             f"SHA-256          : {sha}\n"
             f"Authenticode     : {res.get('auth_badge', 'See .md report')}\n"
+            f"Defender Oracle  : {def_badge}\n"
+            f"Dual Consensus   : {res.get('consensus_status', 'Single-Engine ML')}\n"
             f"Campaign Cluster : ImpHash={cluster.get('imphash', 'N/A')} | Rich={cluster.get('rich_hash', 'N/A')} (Peers: {cluster.get('peer_count', 0)})\n"
             f"Self-Healing     : {res.get('healing_note', 'None')}\n"
             f"YARA Shield      : Hits={res.get('shield_hits') or 'None'} | Pruned={res.get('pruned_rules') or 'None'}\n"
