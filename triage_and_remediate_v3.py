@@ -32,7 +32,10 @@ import pefile
 import torch
 import torch.nn as nn
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32, CS_MODE_64
-
+try:
+    from rl_self_healer import ContextualRLSelfHealer
+except ImportError:
+    ContextualRLSelfHealer = None
 try:
     import yara
     HAS_YARA = True
@@ -208,7 +211,7 @@ def restore_from_quarantine(sha256: str) -> Path | None:
 
 
 def lookup_sample_context(sha256: str) -> dict | None:
-    """Resolve imphash, signer, and filename for a previously triaged SHA-256."""
+    """Resolve imphash, signer, filename, and RL context for a previously triaged SHA-256."""
     index = _load_json(CAMPAIGN_INDEX_PATH, {})
     for entry in index.values():
         samples = entry.get("samples", {})
@@ -219,6 +222,7 @@ def lookup_sample_context(sha256: str) -> dict | None:
                 "imphash": entry.get("imphash", "none"),
                 "rich_hash": entry.get("rich_hash", "none"),
                 "auth_signer": s.get("auth_signer", "Unsigned"),
+                "rl_context": s.get("rl_context"),
             }
     return None
 
@@ -295,7 +299,6 @@ def prune_yara_rules(
     save_healing_state(state)
     return removed
 
-
 def apply_healing_calibration(
     sha256: str,
     row: dict,
@@ -317,8 +320,8 @@ def apply_healing_calibration(
     return risk_prob, "None"
 
 
-def heal_false_positive(sha256: str) -> None:
-    """Mark a hash as safe, learn trusted ImpHash+Signer pair, auto-restore, and prune YARA."""
+def heal_false_positive(sha256: str, source: str = "analyst") -> None:
+    """Mark a hash as safe, learn trusted ImpHash+Signer pair, update RL policy, auto-restore, and prune YARA."""
     state = load_healing_state()
     ctx = lookup_sample_context(sha256)
     state["blocked_hashes"].pop(sha256, None)
@@ -338,6 +341,16 @@ def heal_false_positive(sha256: str) -> None:
     save_healing_state(state)
     print(f"[+] Self-Healed FP: {sha256} | Pair calibration: {pair_note}")
 
+    if ContextualRLSelfHealer is not None and ctx and ctx.get("rl_context"):
+        rl_out = ContextualRLSelfHealer().record_feedback(
+            sha256=sha256,
+            filename=ctx.get("filename", "unknown"),
+            context_vec=np.asarray(ctx["rl_context"], dtype=np.float64),
+            is_malicious=False,
+            source=source,
+        )
+        print(f"    -> {rl_out['note']}")
+
     manifest = load_quarantine_manifest()
     restored_path = None
     if sha256 in manifest and manifest[sha256].get("status") == "quarantined":
@@ -352,8 +365,8 @@ def heal_false_positive(sha256: str) -> None:
         print(f"[+] Pruned YARA rule(s) from active_shield.yar: {', '.join(revoked)}")
 
 
-def confirm_malware(sha256: str) -> None:
-    """Confirm a hash as malicious and boost its ImpHash+Signer pair weight."""
+def confirm_malware(sha256: str, source: str = "analyst") -> None:
+    """Confirm a hash as malicious, boost its ImpHash+Signer weight, and update RL policy."""
     state = load_healing_state()
     ctx = lookup_sample_context(sha256)
     state["trusted_hashes"].pop(sha256, None)
@@ -372,6 +385,16 @@ def confirm_malware(sha256: str) -> None:
 
     save_healing_state(state)
     print(f"[+] Confirmed Malware: {sha256} | Pair calibration: {pair_note}")
+
+    if ContextualRLSelfHealer is not None and ctx and ctx.get("rl_context"):
+        rl_out = ContextualRLSelfHealer().record_feedback(
+            sha256=sha256,
+            filename=ctx.get("filename", "unknown"),
+            context_vec=np.asarray(ctx["rl_context"], dtype=np.float64),
+            is_malicious=True,
+            source=source,
+        )
+        print(f"    -> {rl_out['note']}")
 
 
 # =============================================================================
@@ -689,21 +712,31 @@ def extract_binary_features(file_path: Path):
     return row, raw_bytes, sha256, flagged_apis
 
 
-def update_campaign_cluster(sha256: str, filename: str, verdict: str, row: dict) -> dict:
+def update_campaign_cluster(
+    sha256: str,
+    filename: str,
+    verdict: str,
+    row: dict,
+    rl_context: list[float] | None = None,
+) -> dict:
     key = f"{row.get('_imphash', 'none')}:{row.get('_rich_hash', 'none')}"
     CAMPAIGN_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
     index = _load_json(CAMPAIGN_INDEX_PATH, {})
     entry = index.setdefault(key, {"imphash": row.get("_imphash", "none"), "rich_hash": row.get("_rich_hash", "none"), "samples": {}})
-    entry["samples"][sha256] = {
+    existing_sample = entry["samples"].get(sha256, {})
+    saved_ctx = rl_context if rl_context is not None else existing_sample.get("rl_context")
+    sample_record = {
         "filename": filename,
         "verdict": verdict,
         "auth_signer": row.get("_auth_signer", "Unsigned"),
         "last_seen": datetime.now().isoformat(timespec="seconds"),
     }
+    if saved_ctx is not None:
+        sample_record["rl_context"] = saved_ctx
+    entry["samples"][sha256] = sample_record
     _atomic_write_text(CAMPAIGN_INDEX_PATH, json.dumps(index, indent=2))
     peers = [v["filename"] for k, v in entry["samples"].items() if k != sha256]
     return {"imphash": entry["imphash"], "rich_hash": entry["rich_hash"], "peer_count": len(peers), "sample_peers": peers[:5]}
-
 
 def map_mitre_techniques(row: dict, flagged_apis: list[str], filename: str) -> list[tuple[str, str]]:
     techs = {}
@@ -1108,6 +1141,26 @@ def triage_file(
         else {"available": False, "verdict": "DISABLED", "threat_name": None, "exit_code": -1, "detail": "Disabled"}
     )
     def_verdict = def_res.get("verdict", "UNAVAILABLE")
+    rl_delta, rl_note, rl_ctx_list = 0.0, "RL Policy: Unavailable", None
+    if ContextualRLSelfHealer is not None:
+        rl_agent = ContextualRLSelfHealer()
+        rl_ctx = rl_agent.encode_context(
+            row=row,
+            raw_ml_prob=raw_ml_prob,
+            disagreement_gap=disagreement_gap,
+            defender_verdict=def_verdict,
+            is_homoglyph=is_homoglyph,
+            shield_hit=bool(shield_hits),
+        )
+        rl_ctx_list = [round(float(v), 5) for v in rl_ctx]
+        rl_delta, rl_note = rl_agent.predict_delta(rl_ctx)
+        has_exact_override = (
+            sha256 in healing_state.get("trusted_hashes", {})
+            or sha256 in healing_state.get("blocked_hashes", {})
+        )
+        if not has_exact_override and rl_delta != 0.0:
+            risk_prob = float(np.clip(risk_prob + rl_delta, 0.0, 1.0))
+            healing_note = rl_note if healing_note == "None" else f"{healing_note} | {rl_note}"
     def_threat = def_res.get("threat_name")
     defender_badge = (
         f"THREAT ({def_threat})"
@@ -1129,16 +1182,16 @@ def triage_file(
                 "antivirus signatures and escalated to MALICIOUS."
             )
         if auto_heal_defender and sha256 not in healing_state.get("blocked_hashes", {}):
-            update_campaign_cluster(sha256, target.name, "MALICIOUS", row)
-            confirm_malware(sha256)
+            update_campaign_cluster(sha256, target.name, "MALICIOUS", row, rl_context=rl_ctx_list)
+            confirm_malware(sha256, source="defender_auto")
             healing_state = load_healing_state()
             healing_note = f"Auto-Confirmed via Microsoft Defender ({def_threat})"
 
     elif def_verdict == "CLEAN":
         if risk_prob >= low_thresh:
             if auto_heal_defender and not is_homoglyph:
-                update_campaign_cluster(sha256, target.name, "SAFE", row)
-                heal_false_positive(sha256)
+                update_campaign_cluster(sha256, target.name, "SAFE", row, rl_context=rl_ctx_list)
+                heal_false_positive(sha256, source="defender_auto")
                 healing_state = load_healing_state()
                 risk_prob = min(risk_prob, 0.05)
                 healing_note = "Auto-Healed via Microsoft Defender Clean Verification"
@@ -1187,7 +1240,7 @@ def triage_file(
         quarantined = True
         quarantine_path_str = str(q_path)
 
-    cluster = update_campaign_cluster(sha256, target.name, verdict, row)
+    cluster = update_campaign_cluster(sha256, target.name, verdict, row, rl_context=rl_ctx_list)
     mitre_hits = map_mitre_techniques(row, flagged_apis, target.name)
     mitre_block = "\n".join(f"- **`{tid}`**: {desc}" for tid, desc in mitre_hits) or "- None mapped"
     peer_info = f"{cluster['peer_count']} linked: {', '.join(cluster['sample_peers'])}" if cluster["peer_count"] else "New cluster"

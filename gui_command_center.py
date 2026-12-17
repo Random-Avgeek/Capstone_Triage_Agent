@@ -673,11 +673,23 @@ class TriageCommandCenter(tk.Tk):
             padx=12,
             pady=5,
         ).pack(side="right")
+        
+        tk.Button(
+            v_actions,
+            text="Reset RL (Square 0)",
+            command=self._vault_reset_rl,
+            bg=PALETTE["card"],
+            fg=PALETTE["review"],
+            font=("Segoe UI", 9, "bold"),
+            relief="flat",
+            padx=12,
+            pady=5,
+        ).pack(side="right", padx=(0, 8))
 
         # --- Learned ImpHash | Signer Calibration Inspector ---
         tk.Label(
             container,
-            text="LEARNED SELF-HEALING CALIBRATIONS (IMPHASH | AUTHENTICODE SIGNER WEIGHTS & REVOKED RULES)",
+            text="LEARNED SELF-HEALING CALIBRATIONS (RL Policy Weights, IMPHASH | AUTHENTICODE SIGNER WEIGHTS & REVOKED RULES)",
             bg=PALETTE["panel"],
             fg=PALETTE["accent"],
             font=("Segoe UI", 9, "bold"),
@@ -685,7 +697,7 @@ class TriageCommandCenter(tk.Tk):
 
         self.calibration_text = tk.Text(
             container,
-            height=6,
+            height=10,
             bg=PALETTE["input"],
             fg="#cbd5e1",
             font=("Consolas", 9),
@@ -713,8 +725,12 @@ class TriageCommandCenter(tk.Tk):
         flt = self.vault_filter_var.get()
 
         q_count = sum(1 for v in manifest.values() if v.get("status") == "quarantined")
+        rl_cls = getattr(core, "ContextualRLSelfHealer", None)
+        rl_summary = rl_cls().get_summary() if rl_cls is not None else None
+        rl_ep = rl_summary["episodes"] if rl_summary else 0
+
         self.vault_summary_var.set(
-            f"Vault: {q_count} Quarantined | {len(trusted)} Trusted | {len(blocked)} Blocked"
+            f"Vault: {q_count} Quarantined | {len(trusted)} Trusted | {len(blocked)} Blocked | RL: {rl_ep} ep"
         )
 
         for sha in sorted(all_hashes):
@@ -750,6 +766,21 @@ class TriageCommandCenter(tk.Tk):
         pairs = state.get("pair_adjustments", {})
         revoked = state.get("revoked_yara_rules", [])
         lines = []
+        if rl_summary is not None:
+            upd = rl_summary["total_updates"]
+            last_ts = rl_summary["last_updated"] or "never"
+            lines.append(
+                f"  [Contextual RL Policy] Episodes: {rl_ep} | Updates: {upd} | Last Trained: {last_ts}"
+            )
+            top_w = rl_summary["top_weights"]
+            if top_w:
+                w_str = " | ".join(f"{name}: {val:+.3f}" for name, val in top_w)
+                lines.append(f"  Top RL Weights  : {w_str}")
+            else:
+                lines.append(
+                    "  Top RL Weights  : Square 0 (all zeros — train via Mark Safe / Confirm Malware / Auto-Heal)"
+                )
+            lines.append("")
         if pairs:
             for pair_key, delta in sorted(pairs.items()):
                 lines.append(f"  {pair_key:<58} -> {delta:+.3f} risk adjustment")
@@ -806,7 +837,20 @@ class TriageCommandCenter(tk.Tk):
             webbrowser.open(core.ACTIVE_SHIELD_PATH.resolve().as_uri())
         else:
             messagebox.showinfo("Active Shield", "reports/active_shield.yar has not been generated yet.")
-
+    
+    def _vault_reset_rl(self) -> None:
+        rl_cls = getattr(core, "ContextualRLSelfHealer", None)
+        if rl_cls is None:
+            messagebox.showwarning("RL Unavailable", "ContextualRLSelfHealer is not wired into the backend.")
+            return
+        if not messagebox.askyesno(
+            "Reset RL Policy",
+            "Delete learned RL weights and replay episodes (reset to Square 0)?",
+        ):
+            return
+        rl_cls().state_path.unlink(missing_ok=True)
+        self._refresh_vault()
+        self._log_feed_line("[RL RESET] Contextual RL policy cleared back to Square 0.")
     # =========================================================================
     # Tab 3: Built-In Operator Manual
     # =========================================================================
@@ -1139,6 +1183,7 @@ class TriageCommandCenter(tk.Tk):
             f"MITRE ATT&CK     : {mitre}\n"
             f"Suspicious APIs  : {apis}\n"
             f"Ensemble Scores  : {models_str}\n"
+            f"RL Policy        : {res.get('rl_note', 'Unavailable')} (scan delta: {res.get('rl_delta', 0.0):+.3f})\n"
         )
         self.forensics_text.config(state="normal")
         self.forensics_text.delete("1.0", "end")
@@ -1156,6 +1201,10 @@ class TriageCommandCenter(tk.Tk):
         self.current_result["quarantined"] = True
         self.current_result["quarantine_path"] = str(q_path)
         self.current_result["plain_action"] = f"Quarantined: Neutralized at {q_path}"
+        rl_cls = getattr(core, "ContextualRLSelfHealer", None)
+        if rl_cls is not None:
+            ep_cnt = rl_cls().get_summary()["episodes"]
+            self.current_result["rl_note"] = f"RL Policy Updated ({ep_cnt} episode(s))"
         self._render_verdict(self.current_result)
         self._log_feed_line(f"[QUARANTINED] {self.current_result['filename']}")
 

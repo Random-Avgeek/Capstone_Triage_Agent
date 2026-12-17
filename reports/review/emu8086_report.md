@@ -11,7 +11,7 @@
 <details>
 <summary><strong>Technical Forensic Appendix (Hashes, PE Headers, MITRE ATT&CK & Model Scores)</strong></summary>
 
-- **Timestamp:** 2026-12-11T20:38:52
+- **Timestamp:** 2026-12-17T16:37:26
 - **SHA-256:** `dba99f7c8795df28be4b153f8e979b0c572ef825d8b70fb779609f8303a055e9`
 - **Authenticode Status:** Unsigned
 - **Microsoft Defender Oracle:** `CLEAN (No Threats)`

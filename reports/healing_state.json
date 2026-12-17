@@ -1,0 +1,29 @@
+{
+  "trusted_hashes": {
+    "b868c8d988ffe76006c03c91f856312c312e42e2f3932a6bb56d7f4a1790c8b3": {
+      "filename": "esbuild.exe",
+      "healed_at": "2026-12-13T12:10:41"
+    },
+    "dba99f7c8795df28be4b153f8e979b0c572ef825d8b70fb779609f8303a055e9": {
+      "filename": "emu8086.exe",
+      "healed_at": "2026-12-17T16:38:41"
+    }
+  },
+  "blocked_hashes": {
+    "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe": {
+      "filename": "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe_0a3c1d67.bin",
+      "confirmed_at": "2026-12-11T20:43:14"
+    },
+    "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f": {
+      "filename": "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f_93d441b3.bin",
+      "confirmed_at": "2026-12-17T16:48:40"
+    }
+  },
+  "pair_adjustments": {
+    "be41bf7b8cc010b614bd36bbca606973|Unsigned": 0.18,
+    "65892a964106b5e0c6c363fdf21975eb|Unsigned": -0.18,
+    "6efdf4d4f9b24f2068d32b3d14c3cc61|Unsigned": 0.0,
+    "4bde4f08c217ad48a6baa148956a6236|Unsigned": 0.36
+  },
+  "revoked_yara_rules": []
+}

@@ -1,0 +1,91 @@
+{
+  "version": "v3_rl_bandit_16d",
+  "feature_names": [
+    "bias",
+    "raw_ml_prob",
+    "has_authenticode",
+    "is_trusted_vendor",
+    "wx_section_ratio",
+    "norm_max_entropy",
+    "overlay_ratio",
+    "disagreement_gap",
+    "defender_clean",
+    "defender_threat",
+    "packer_flag",
+    "injection_density",
+    "network_density",
+    "evasion_density",
+    "is_homoglyph",
+    "shield_hit"
+  ],
+  "weights": [
+    -0.050464,
+    -0.044382,
+    0.0,
+    0.0,
+    0.0,
+    -0.005504,
+    0.0,
+    -0.749474,
+    -0.050464,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.936903,
+    0.0,
+    0.0
+  ],
+  "episodes": {
+    "dba99f7c8795df28be4b153f8e979b0c572ef825d8b70fb779609f8303a055e9": {
+      "filename": "emu8086.exe",
+      "target": -1.0,
+      "source": "analyst",
+      "context": [
+        1.0,
+        0.98717,
+        0.0,
+        0.0,
+        0.0,
+        0.73753,
+        0.0,
+        0.7816,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "updated_at": "2026-12-17T16:38:41"
+    },
+    "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f": {
+      "filename": "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f_93d441b3.bin",
+      "target": 1.0,
+      "source": "analyst",
+      "context": [
+        1.0,
+        0.99297,
+        0.0,
+        0.0,
+        0.0,
+        0.77138,
+        0.0,
+        0.02375,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "updated_at": "2026-12-17T16:48:40"
+    }
+  },
+  "total_updates": 4,
+  "last_updated": "2026-12-17T16:48:40"
+}

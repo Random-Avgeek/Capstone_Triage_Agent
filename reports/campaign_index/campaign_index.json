@@ -19,7 +19,79 @@
         "filename": "emu8086.exe",
         "verdict": "GRAY-ZONE REVIEW",
         "auth_signer": "Unsigned",
-        "last_seen": "2026-12-11T20:38:52"
+        "last_seen": "2026-12-17T16:37:26",
+        "rl_context": [
+          1.0,
+          0.98717,
+          0.0,
+          0.0,
+          0.0,
+          0.73753,
+          0.0,
+          0.7816,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "be41bf7b8cc010b614bd36bbca606973:none": {
+    "imphash": "be41bf7b8cc010b614bd36bbca606973",
+    "rich_hash": "none",
+    "samples": {
+      "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe": {
+        "filename": "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe_0a3c1d67.bin",
+        "verdict": "MALICIOUS",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-11T20:42:07"
+      }
+    }
+  },
+  "65892a964106b5e0c6c363fdf21975eb:none": {
+    "imphash": "65892a964106b5e0c6c363fdf21975eb",
+    "rich_hash": "none",
+    "samples": {
+      "b868c8d988ffe76006c03c91f856312c312e42e2f3932a6bb56d7f4a1790c8b3": {
+        "filename": "esbuild.exe",
+        "verdict": "GRAY-ZONE REVIEW",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-13T12:10:17"
+      }
+    }
+  },
+  "4bde4f08c217ad48a6baa148956a6236:none": {
+    "imphash": "4bde4f08c217ad48a6baa148956a6236",
+    "rich_hash": "none",
+    "samples": {
+      "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f": {
+        "filename": "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f_93d441b3.bin",
+        "verdict": "GRAY-ZONE REVIEW",
+        "auth_signer": "Unsigned",
+        "last_seen": "2026-12-17T16:43:14",
+        "rl_context": [
+          1.0,
+          0.99297,
+          0.0,
+          0.0,
+          0.0,
+          0.77138,
+          0.0,
+          0.02375,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
       }
     }
   }

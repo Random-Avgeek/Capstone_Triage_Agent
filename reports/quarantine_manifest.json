@@ -1,0 +1,17 @@
+{
+  "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe": {
+    "filename": "0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe_0a3c1d67.bin",
+    "original_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\data\\malicious\\0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe_0a3c1d67.bin",
+    "quarantine_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\quarantine\\0a3c1d6736893714d0e5552795fb8ba026ba2bd3f5e34afd975b9d463c1e46fe.quar",
+    "quarantined_at": "2026-12-11T20:42:07",
+    "status": "restored",
+    "restored_at": "2026-12-11T20:43:15"
+  },
+  "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f": {
+    "filename": "93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f_93d441b3.bin",
+    "original_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\data\\malicious\\93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f_93d441b3.bin",
+    "quarantine_path": "C:\\Users\\rando\\projects\\helloworld\\Capstone_Triage\\quarantine\\93d441b3d43e332b602d66f6313c6a94004384bb300bae3f6cef9f579629c30f.quar",
+    "quarantined_at": "2026-12-17T16:48:45",
+    "status": "quarantined"
+  }
+}
